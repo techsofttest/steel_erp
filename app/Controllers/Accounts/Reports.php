@@ -8,7 +8,7 @@ use App\Controllers\BaseController;
 class Reports extends BaseController
 {
 
-    //view page
+    //viewpage 
     
     public function Ledger()
     {   
@@ -157,6 +157,37 @@ class Reports extends BaseController
 
        
         $data['vouchers']=$this->report_model->FetchGLTransactions($start_date,$end_date,$account_head,$account_type,$account,$time_frame,$range_from,$range_to);
+
+        if (!empty($data['vouchers'])) {
+            $jv_credit_totals = [];
+            foreach ($data['vouchers'] as $vc) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                    $ref = $vc->reference;
+                    if (!isset($jv_credit_totals[$ref])) {
+                        $jv_credit_totals[$ref] = 0;
+                    }
+                    $jv_credit_totals[$ref] += (float)$vc->credit_amount;
+                }
+            }
+
+            $consolidated_vouchers = [];
+            $jv_credit_added = [];
+            foreach ($data['vouchers'] as $vc) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                    $ref = $vc->reference;
+                    if (!isset($jv_credit_added[$ref])) {
+                        $merged_vc = clone $vc;
+                        $merged_vc->account_name = 'Journal Entry';
+                        $merged_vc->credit_amount = $jv_credit_totals[$ref];
+                        $consolidated_vouchers[] = $merged_vc;
+                        $jv_credit_added[$ref] = true;
+                    }
+                } else {
+                    $consolidated_vouchers[] = $vc;
+                }
+            }
+            $data['vouchers'] = $consolidated_vouchers;
+        }
 
     
         //Gen PDF
