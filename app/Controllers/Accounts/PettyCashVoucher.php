@@ -68,7 +68,7 @@ class PettyCashVoucher extends BaseController
         
         $records = $this->common_model->GetRecord('accounts_petty_cash_voucher','pcv_id',$searchValue,$searchColumns,$columnName,$columnSortOrder,$joins,$rowperpage,$start);
        
-        $data = array();
+        $data = array();    
         
         $i=1;
 
@@ -1923,22 +1923,25 @@ class PettyCashVoucher extends BaseController
     
         <table width="100%" style="margin-top:10px;">
         <tr width="100%">
-        <td align="right"><h2>Payment Voucher</h2></td>
+        <td align="right"><h2>Petty Cash Voucher</h2></td>
         </tr>
         </table>
     
         <table width="100%" style="margin-top:1px;border-top:1px solid;border-bottom:1px solid;">
         <tr>
             <td width="50%">Reference : ' . $pcv->pcv_voucher_no . '</td>
-            <td width="50%" align="right">Paid By : ' . $pcv->rm_name . '</td>
+            <td width="15%" align="left">Paid By :</td>
+            <td width="35%" align="left">' . $pcv->rm_name . '</td>
         </tr>
         <tr>
             <td width="50%">Date : ' . date('d M Y', strtotime($pcv->pcv_date)) . '</td>
-            <td width="50%" align="right">Cheque : ' . $cheque_no . '</td>
+            <td width="15%" align="left">Cheque No :</td>
+            <td width="35%" align="left">' . $cheque_no . '</td>
         </tr>
         <tr>
             <td width="50%">Credit Account : ' . $pcv->ca_account_id . ' - ' . $pcv->ca_name . '</td>
-            <td width="50%" align="right">Cheque Date : ' . $cheque_date . '</td>
+            <td width="15%" align="left">Cheque Date :</td>
+            <td width="35%" align="left">' . $cheque_date . '</td>
         </tr>
         </table>
 
