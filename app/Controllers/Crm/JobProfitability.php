@@ -638,9 +638,6 @@ class JobProfitability extends BaseController
                 font-size: 11px;
                 border: none;
             }
-            td.outer-cell {
-                border-bottom: 1px solid #e0e0e0;
-            }
             p {
                 font-size: 12px;
             }
