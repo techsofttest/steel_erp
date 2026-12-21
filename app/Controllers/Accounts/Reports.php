@@ -8,7 +8,7 @@ use App\Controllers\BaseController;
 class Reports extends BaseController
 {
 
-    //view page
+    //viewpage 
     
     public function Ledger()
     {   
@@ -157,6 +157,37 @@ class Reports extends BaseController
 
        
         $data['vouchers']=$this->report_model->FetchGLTransactions($start_date,$end_date,$account_head,$account_type,$account,$time_frame,$range_from,$range_to);
+
+        if (!empty($data['vouchers'])) {
+            $jv_credit_totals = [];
+            foreach ($data['vouchers'] as $vc) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                    $ref = $vc->reference;
+                    if (!isset($jv_credit_totals[$ref])) {
+                        $jv_credit_totals[$ref] = 0;
+                    }
+                    $jv_credit_totals[$ref] += (float)$vc->credit_amount;
+                }
+            }
+
+            $consolidated_vouchers = [];
+            $jv_credit_added = [];
+            foreach ($data['vouchers'] as $vc) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                    $ref = $vc->reference;
+                    if (!isset($jv_credit_added[$ref])) {
+                        $merged_vc = clone $vc;
+                        $merged_vc->account_name = 'Journal Entry';
+                        $merged_vc->credit_amount = $jv_credit_totals[$ref];
+                        $consolidated_vouchers[] = $merged_vc;
+                        $jv_credit_added[$ref] = true;
+                    }
+                } else {
+                    $consolidated_vouchers[] = $vc;
+                }
+            }
+            $data['vouchers'] = $consolidated_vouchers;
+        }
 
     
         //Gen PDF
@@ -4213,10 +4244,9 @@ foreach ($data['transactions'] as $trn_credit) {
             
                 <td>
             
-                <h2 style="font-size:20px;">Al Fuzail Engineering Services WLL</h2>
-                <hr style="height:1px;border:none;color:white;background-color:white;margin-top:0">
-                <div><p style="font-size:13px;" class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-                <p style="font-size:13px;margin-top:10px;" >Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                <h2 style="margin-bottom: 10px;">Al Fuzail Engineering Services WLL</h2>
+                <div><p style="font-size:11px;margin-bottom:13px;" class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                <p style="font-size:11px;margin-bottom:13px;">Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
                 
 
                 </td>

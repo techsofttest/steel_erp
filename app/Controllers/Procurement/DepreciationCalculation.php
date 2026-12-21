@@ -59,7 +59,8 @@ class DepreciationCalculation extends BaseController
 
         $i = 1;
         foreach ($records as $record) {
-            $action = '<a href="javascript:void(0)" class="delete delete-color delete_btn" data-toggle="tooltip" data-id="' . $record->dpc_id . '"  data-placement="top" title="Delete"><i  class="ri-delete-bin-fill"></i> Delete</a><a  href="javascript:void(0)" data-id="' . $record->dpc_id . '"  class="view view-color view_btn" data-toggle="tooltip" data-placement="top" title="View" data-original-title="View"><i class="ri-eye-2-line"></i> View</a>';
+            $action = '<a  href="javascript:void(0)" data-id="' . $record->dpc_id . '"  class="view view-color view_btn" data-toggle="tooltip" data-placement="top" title="View" data-original-title="View"><i class="ri-eye-fill"></i> </a>
+            <a href="javascript:void(0)" class="delete delete-color delete_btn" data-toggle="tooltip" data-id="' . $record->dpc_id . '"  data-placement="top" title="Delete"><i  class="ri-delete-bin-fill"></i> </a>';
 
             // <a  href="javascript:void(0)" class="edit edit-color edit_btn" data-toggle="tooltip" data-placement="top" title="edit"  data-id="' . $record->dpc_id . '" data-original-title="Edit"><i class="ri-pencil-fill"></i> Edit</a>
 
@@ -68,7 +69,7 @@ class DepreciationCalculation extends BaseController
                 'dpc_jv_no'            => $record->dpc_jv_id ?? '-',
                 'dpc_account_head'     => $record->ah_account_name,
                 'dpc_acquired_date'    => date('d-M-Y', strtotime($record->dpc_acquired_date)),
-                'dpc_amount'           => $record->dpc_amount,
+                'dpc_amount'           => format_currency($record->dpc_amount),
                 "action"               => $action,
             );
             $i++;
@@ -164,12 +165,25 @@ class DepreciationCalculation extends BaseController
     // add account head
     public function Add()
     {
+        $total_depreciation_amt = 0;
+        $dep_amounts = $this->request->getPost('dpcd_depreciation_amt');
+        if (!empty($dep_amounts) && is_array($dep_amounts)) {
+            foreach ($dep_amounts as $amt) {
+                $total_depreciation_amt += floatval(str_replace(',', '', $amt));
+            }
+        } else {
+            $total_depreciation_amt = floatval(str_replace(',', '', $this->request->getPost('dpc_amount') ?? 0));
+        }
+
+        $current_bal = floatval(str_replace(',', '', $this->request->getPost('dpc_amount') ?? 0));
+        $net_dep_amt = round($total_depreciation_amt - $current_bal, 2);
+
         $insert_data = [
             'dpc_acquired_date' => date('Y-m-d', strtotime($this->request->getPost('dpc_acquired_date'))),
             'dpc_account_head' => $this->request->getPost('dpc_account_head'),
             'dpc_debit_account' => $this->request->getPost('dpc_debit_account'),
             'dpc_credit_account' => $this->request->getPost('dpc_credit_account'),
-            'dpc_amount' => str_replace(',', '', $this->request->getPost('dpc_amount')),
+            'dpc_amount' => $net_dep_amt,
             'dpc_depreciation' => $this->request->getPost('dpc_depreciation'),
         ];
         // print_r($insert_data);exit;
@@ -204,20 +218,26 @@ class DepreciationCalculation extends BaseController
 
         $acchead = $this->request->getPost('AccountHead');
 
-        // Define condition for query
-        $cond = ['cfs_account_head' => $acchead];
+        $db = \Config\Database::connect();
 
-        // Joins array for fetching related data
-        $joins = array(
-            array(
-                'table' => 'accounts_account_heads',
-                'pk'    => 'ah_id',
-                'fk'    => 'cfs_account_head',
-            )
-        );
+        // Get all disposed fixed asset IDs to exclude them from depreciation calculation
+        $disposed_rows = $db->table('pro_dispose_fixed_asset')
+            ->select('dfs_fixed_asset')
+            ->where('dfs_fixed_asset IS NOT NULL', null, false)
+            ->get()->getResultArray();
+        $disposed_ids = !empty($disposed_rows) ? array_filter(array_column($disposed_rows, 'dfs_fixed_asset')) : [];
 
-        // Fetch the fixed asset data
-        $data['fixedasset'] = $this->common_model->SingleRowJoin('pro_create_fixed_asset', $cond, $joins);
+        // Fetch the fixed asset data (preferring active, non-disposed assets)
+        $asset_builder = $db->table('pro_create_fixed_asset')
+            ->join('accounts_account_heads', 'accounts_account_heads.ah_id = pro_create_fixed_asset.cfs_account_head', 'left')
+            ->where('cfs_account_head', $acchead);
+
+        if (!empty($disposed_ids)) {
+            $active_single = (clone $asset_builder)->whereNotIn('cfs_id', $disposed_ids)->get()->getRow();
+            $data['fixedasset'] = $active_single ?? $asset_builder->get()->getRow();
+        } else {
+            $data['fixedasset'] = $asset_builder->get()->getRow();
+        }
 
         // Fetch account head related charts of accounts
         // $chartsofacc = $this->common_model->FetchWhere('accounts_charts_of_accounts', ['ca_account_type' => $acchead]);
@@ -225,98 +245,93 @@ class DepreciationCalculation extends BaseController
         // Calculate account head balance
         $acchead_balance = 0;
 
-        $credit_balance = $this->pro_model->CreditBalance($data['fixedasset']->cfs_credit_account);
-
-        // print_r($credit_balance);
-
-        $acchead_balance = abs($credit_balance->ending_balance);
-
+        if (!empty($data['fixedasset']) && !empty($data['fixedasset']->cfs_credit_account)) {
+            $credit_balance = $this->pro_model->CreditBalance($data['fixedasset']->cfs_credit_account);
+            if (!empty($credit_balance) && isset($credit_balance->ending_balance)) {
+                $acchead_balance = abs($credit_balance->ending_balance);
+            }
+        }
 
         $data['acchead_balance'] = format_currency($acchead_balance);
 
-        $cond = ['cfs_account_head' => $acchead];
-        // Fetching fixed assets with the same condition
-        $assets = $this->pro_model->FetchWhereOrder('pro_create_fixed_asset', $cond, 'cfs_id', 'desc');
+        // Fetching active (non-disposed) fixed assets under this account head
+        $assets_builder = $db->table('pro_create_fixed_asset')
+            ->where('cfs_account_head', $acchead)
+            ->orderBy('cfs_id', 'desc');
+
+        if (!empty($disposed_ids)) {
+            $assets_builder->whereNotIn('cfs_id', $disposed_ids);
+        }
+
+        $assets = $assets_builder->get()->getResult();
 
         // Prepare the HTML for fixed assets rows
         $fixed_asset = '';
-        $j = 1; // Start row count from 1
-
         $total_amt = 0;
+        $data['fixed_asset'] = '';
+        $data['total_Sec'] = '';
 
         $sel_date = $this->request->getPost('Date'); // Assuming 'Date' is in 'Y-m-d' format
 
-        foreach ($assets as $asset) {
+        if (!empty($sel_date) && !empty($assets)) {
+            $j = 1; // Start row count from 1
 
-            $fixed_amount = $this->pro_model->FetchFixedPurchases($asset->cfs_account_id) ?? 0;
+            foreach ($assets as $asset) {
 
-            // echo ' | '.$fixed_amount.'  |  ';
+                $fixed_amount = $this->pro_model->FetchFixedPurchases($asset->cfs_account_id) ?? 0;
 
-            $fixed_amount = (float)$fixed_amount;
-            $cfs_last_yr_depreciation = (float) preg_replace('/,/', '', $asset->cfs_last_yr_depreciation);
+                $fixed_amount = (float)$fixed_amount;
+                $cfs_last_yr_depreciation = preg_match('/[0-9,]+(?:\.[0-9]+)?/', (string)($asset->cfs_last_yr_depreciation ?? ''), $matches) ? (float) str_replace(',', '', $matches[0]) : 0.0;
 
+                $fixed_amount -= $cfs_last_yr_depreciation;
 
-            // echo $fixed_amount.' = '.$cfs_last_yr_depreciation;exit;
+                // Ensure $sel_date is in year format (extract only the year part)
+                $sel_year = date('Y-m-d', strtotime($sel_date));
 
-            $fixed_amount -= $cfs_last_yr_depreciation;
+                // Get the acquired year and set it to January 1st of that year
+                $acq_year = date('Y', strtotime($sel_date));
 
-            
-            // $fixed_amount -=  ($fixed_amount*$cfs_last_yr_depreciation)/100;
+                $acq_date = date('Y-m-d', strtotime($acq_year . '-01-01')); // January 1st of the acquired year
 
+                // Calculate the difference in days between the two dates
+                $diff_in_days = (strtotime($sel_date) - strtotime($acq_date)) / (60 * 60 * 24);
 
-            // Ensure $sel_date is in year format (extract only the year part)
-            $sel_year = date('Y-m-d', strtotime($sel_date));
+                // Output the difference in days
+                $entitlement = $diff_in_days + 1;
 
-            // Get the acquired year and set it to January 1st of that year
+                $acchead_balance = isset($fixed_amount) ? $fixed_amount : 0;
 
-            // $acq_year = date('Y', strtotime($asset->cfs_acquired_date));
+                $depreciation_percent = preg_replace('/[^0-9.]/', '', $asset->cfs_depreciation); // Remove non-numeric characters
+                $depreciation = floatval($depreciation_percent) / 100; // Convert to float
 
-            $acq_year = date('Y', strtotime($sel_date));
+                $depreciation_amount = round(floatval((abs($acchead_balance) * $depreciation * $entitlement) / 365), 2);
 
-            $acq_date = date('Y-m-d', strtotime($acq_year . '-01-01')); // January 1st of the acquired year
+                $total_amt += $depreciation_amount;
 
-            // Calculate the difference in days between the two dates
-            $diff_in_days = (strtotime($sel_date) - strtotime($acq_date)) / (60 * 60 * 24);
+                $fixed_asset .= '<tr>
+                                    <td class="text-center">' . $j . '</td>
+                                    <input type="hidden" name="dpcd_asset_id[]" value="' . $asset->cfs_id . '" class="form-control"  readonly>
+                                    <td><input type="text" name="dpcd_description[]" value="' . $asset->cfs_description . '" class="form-control"  readonly></td>
+                                    <td><input type="text" name="dpcd_acquired_date[]"  value="' . date('d-M-Y', strtotime($asset->cfs_acquired_date)) . '" class="form-control text-center"  readonly></td>
+                                    <td><input type="text" name="dpcd_amount[]" value="' .  format_currency($fixed_amount) . '" class="form-control"  style="text-align: end;" readonly></td>
+                                    <td><input type="text" name="dpcd_depreciation[]" value="' .  format_currency($depreciation_percent) . '%" class="form-control text-center" style="text-align: end;"  readonly></td>
+                                    <td><input type="text" name="dpcd_entitlement[]" value="' . $entitlement . '" class="form-control" style="text-align: center;"  readonly></td>
+                                    <td><input type="text" name="dpcd_depreciation_amt[]" value="' .  format_currency($depreciation_amount) . '" class="form-control" style="text-align: end;" readonly></td>
+                                </tr>';
+                $j++; // Increment row count
+            }
 
-            // Output the difference in days
-            $entitlement = $diff_in_days + 1;
+            // Set fixed_asset key in the response data
+            $data['fixed_asset'] = $fixed_asset;
 
-            $acchead_balance = isset($fixed_amount) ? $fixed_amount : 0;
-
-            $depreciation_percent = preg_replace('/[^0-9.]/', '', $asset->cfs_depreciation); // Remove non-numeric characters
-            $depreciation = floatval($depreciation_percent) / 100; // Convert to float
-
-            $depreciation_amount = round(floatval((abs($acchead_balance) * $depreciation * $entitlement) / 365), 2);
-
-            $total_amt += $depreciation_amount;
-
-            $fixed_asset .= '<tr>
-                                <td class="text-center">' . $j . '</td>
-                                <input type="hidden" name="dpcd_asset_id[]" value="' . $asset->cfs_id . '" class="form-control"  readonly>
-                                <td><input type="text" name="dpcd_description[]" value="' . $asset->cfs_description . '" class="form-control"  readonly></td>
-                                <td><input type="text" name="dpcd_acquired_date[]"  value="' . date('d-M-Y', strtotime($asset->cfs_acquired_date)) . '" class="form-control text-center"  readonly></td>
-                                <td><input type="text" name="dpcd_amount[]" value="' .  format_currency($fixed_amount) . '" class="form-control"  style="text-align: end;" readonly></td>
-                                <td><input type="text" name="dpcd_depreciation[]" value="' .  format_currency($depreciation_percent) . '%" class="form-control text-center" style="text-align: end;"  readonly></td>
-                                <td><input type="text" name="dpcd_entitlement[]" value="' . $entitlement . '" class="form-control" style="text-align: center;"  readonly></td>
-                                <td><input type="text" name="dpcd_depreciation_amt[]" value="' .  format_currency($depreciation_amount) . '" class="form-control" style="text-align: end;" readonly></td>
-                            </tr>';
-            $j++; // Increment row count
+            $data['total_Sec'] ='<tbody>
+                                    <tr>             
+                                        <td align="right" class="total_label amount_in_words_add">Total</td>
+                                         <input type="hidden" id="total_amount_val" name="total_receipt_amount" val="">
+                                        <td  id="total_amount"><input type="text" name="" class="edit_total_prod form-control text-end" readonly value="' . format_currency($total_amt) . '"></td>
+                                    </tr>      
+                                </tbody>';
         }
-
-
-
-        // Set fixed_asset key in the response data
-        $data['fixed_asset'] = $fixed_asset;
-
-        $data['total_Sec'] ='<tbody>
-                                <tr>             
-                                    <td align="right" class="total_label amount_in_words_add">Total</td>
-                                     <input type="hidden" id="total_amount_val" name="total_receipt_amount" val="">
-                                    <td  id="total_amount"><input type="text" name="" class="edit_total_prod form-control text-end" readonly value="' . format_currency($total_amt) . '"></td>
-                                </tr>      
-                            </tbody>';
-        
-        // exit;
 
         // Return the data as a JSON response
         echo json_encode($data);
@@ -655,12 +670,14 @@ class DepreciationCalculation extends BaseController
         $emp_journal = "";
 
         $current_balance = $this->request->getPost('current_balance');
-        $dep_amount = floatval(str_replace(',', '',$this->request->getPost('depreciation')));
+        $dep_amount = floatval(str_replace(',', '', $this->request->getPost('depreciation')));
 
-
-        $dep_amount = $dep_amount -  floatval(str_replace(',', '', $current_balance));
+        $dep_amount = round($dep_amount - floatval(str_replace(',', '', $current_balance)), 2);
 
         $dep_record = $this->common_model->SingleRow('pro_depreciation_calculation', ['dpc_id' => $this->request->getPost('ID')]);
+        if ($dep_record) {
+            $this->common_model->EditData(['dpc_amount' => $dep_amount], ['dpc_id' => $dep_record->dpc_id], 'pro_depreciation_calculation');
+        }
 
         $data['dep_date'] = date('d-M-Y', strtotime($dep_record->dpc_acquired_date));
 
@@ -675,6 +692,7 @@ class DepreciationCalculation extends BaseController
          $j = 1;
         // foreach ($depreciation_det as $dept) {
 
+            $formatted_dep = format_currency($dep_amount);
 
             $data['jv_rows'] .= '
 
@@ -683,14 +701,14 @@ class DepreciationCalculation extends BaseController
                                   <th class="select2_parent" width="35%"> 
                                   <input type="text" class="form-control" name="jv_account[]" value="' .  $debit_acc->ca_name . '" readonly>
                                   </th>
-                                  <th class="p-0"><input name="jv_debit[]" type="number" step="0.01" class="form-control debit_amount text-end" value="' . $dep_amount  . '" readonly></th>
-                                  <th class="p-0"><input name="jv_credit[]" type="number" class="form-control credit_amount" readonly></th>
+                                  <th class="p-0"><input name="jv_debit[]" type="text" class="form-control debit_amount text-end" value="' . $formatted_dep  . '" readonly></th>
+                                  <th class="p-0"><input name="jv_credit[]" type="text" class="form-control credit_amount text-end" readonly></th>
                                   <th><input name="jv_remarks[]" type="text" class="form-control" ></th>
                                   
       </tr>
       ';
       
-      $data['total_debit'] = $dep_amount;
+      $data['total_debit'] = $formatted_dep;
 
        $j++;
     //     }
@@ -710,9 +728,9 @@ class DepreciationCalculation extends BaseController
 
                                 </th>
 
-                                <th class="p-0"><input name="jv_debit[]" type="number" step="0.01" class="form-control debit_amount"  readonly></th>
+                                <th class="p-0"><input name="jv_debit[]" type="text" class="form-control debit_amount text-end"  readonly></th>
 
-                                <th class="p-0"><input name="jv_credit[]" type="number" class="form-control credit_amount text-end" value="' . $dep_amount . '" readonly></th>
+                                <th class="p-0"><input name="jv_credit[]" type="text" class="form-control credit_amount text-end" value="' . $formatted_dep . '" readonly></th>
                                 
                                 <th><input name="jv_remarks[]" type="text" class="form-control" ></th>
 
@@ -721,7 +739,7 @@ class DepreciationCalculation extends BaseController
     
     ';
 
-    $data['total_credit'] = $dep_amount;
+    $data['total_credit'] = $formatted_dep;
 
         $data['jv_rows'] .= '
     <tr class="no-border">
@@ -730,13 +748,13 @@ class DepreciationCalculation extends BaseController
 
         <td colspan="" align="right">Total</td>
                                    
-        <th id="total_amount_debit_disp" class="text-end">'.htmlspecialchars($dep_amount).'</th>
+        <th id="total_amount_debit_disp" class="text-end">'.$formatted_dep.'</th>
 
-        <th  id="total_amount_credit_disp" class="text-end">'.htmlspecialchars($dep_amount).'</th>
+        <th  id="total_amount_credit_disp" class="text-end">'.$formatted_dep.'</th>
         
         <input type="hidden" id="total_amount_inp" name="total_amount" value="' . $dep_amount . '">
-        <input type="hidden" id="total_amount_debit" name="total_debit" value="">
-        <input type="hidden" id="total_amount_credit" name="total_credit" value="">
+        <input type="hidden" id="total_amount_debit" name="total_debit" value="' . $formatted_dep . '">
+        <input type="hidden" id="total_amount_credit" name="total_credit" value="' . $formatted_dep . '">
         <input type="hidden" id="dpc_id" name="dpc_id" value="' . $this->request->getPost('ID') . '">
     </tr>
 ';
@@ -936,9 +954,9 @@ class DepreciationCalculation extends BaseController
 
         $insert_journal['jv_date'] = $jv_date;
 
-        $insert_journal['jv_debit_total'] = $this->request->getPost('total_debit');
+        $insert_journal['jv_debit_total'] = floatval(str_replace(',', '', $this->request->getPost('total_debit') ?? 0));
 
-        $insert_journal['jv_credit_total'] = $this->request->getPost('total_credit');
+        $insert_journal['jv_credit_total'] = floatval(str_replace(',', '', $this->request->getPost('total_credit') ?? 0));
 
         $insert_journal['jv_added_date'] = date('Y-m-d');
 
@@ -962,8 +980,8 @@ class DepreciationCalculation extends BaseController
             if (!empty($account_data))
                 $account_id = $account_data->ca_id;
 
-            $debit = !empty($this->request->getPost('jv_debit')[$ji]) ? $this->request->getPost('jv_debit')[$ji] : 0;
-            $credit = !empty($this->request->getPost('jv_credit')[$ji]) ? $this->request->getPost('jv_credit')[$ji] : 0;
+            $debit = !empty($this->request->getPost('jv_debit')[$ji]) ? floatval(str_replace(',', '', $this->request->getPost('jv_debit')[$ji])) : 0;
+            $credit = !empty($this->request->getPost('jv_credit')[$ji]) ? floatval(str_replace(',', '', $this->request->getPost('jv_credit')[$ji])) : 0;
             $narration = $this->request->getPost('jv_remarks')[$ji];
 
             $insert_journal_invoice['ji_voucher_id'] = $journal_id;
@@ -980,7 +998,7 @@ class DepreciationCalculation extends BaseController
 
         $return['status'] = 1;
 
-
+        $return['journal_id'] = $journal_id;
 
         echo json_encode($return);
     }

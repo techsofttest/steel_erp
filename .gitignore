@@ -135,4 +135,9 @@ app/Config/Database.php
 !/public/uploads/.gitkeep
 
 
+app/Config/App.php
+public/.htaccess
+FILES/
+
+
 * copy.php
