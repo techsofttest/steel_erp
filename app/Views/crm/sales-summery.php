@@ -218,11 +218,11 @@
                                         <table id="DataTable" class="table table-bordered table-striped delTable display dataTable">
                                             <thead>
                                                 <tr>
-                                                    <th class="no-sort text-center"  style="width:50px">Sl no</th>
+                                                    <th class="no-sort text-center"  style="width:20px">Sl no</th>
                                                     <th class="text-center" style="width:150px">Date</th>
                                                     <th class="text-center" style="width:200px">Invoice Ref.</th>
                                                     <th class="text-center" style="width:650px">Customer</th>
-                                                    <th class="text-center" style="width:200px">Sales Order Ref.</th>
+                                                    <th class="text-center" style="width:150px">Sales Order Ref.</th>
                                                     <th class="text-center" style="width:200px">LPO Ref.</th>
                                                     <th class="text-center" style="width:200px">Sales Executive</th>
                                                     <th class="text-center" width="50px">Amount</th>
@@ -244,7 +244,7 @@
 
                                                     foreach($sales_data as $sale_data){?> 
                                                     <tr>
-                                                        <td class="height_class text-center" style="width:150px" ><?php echo $i; ?></td>
+                                                        <td class="height_class text-center" style="width:50px" ><?php echo $i; ?></td>
                                                         <td class="height_class text-center" style="width:100px"><?php echo date('d-M-Y', strtotime($sale_data->date)); ?></td>
                                                         <?php
                                                             if($sale_data->link == "cash invoice"){
@@ -277,7 +277,7 @@
 
                                                         ?>
                                                         <td  class="p-0 text-center" style="height:100%,width:200px;display: flex;align-items: center;justify-content: center;"><a style="margin-top: 7px;" href="<?php echo base_url();?><?= $href ?>?<?php echo $view; ?>=<?php echo $sale_data->reffer_id;?>" target="_blank"><?php echo $sale_data->reference; ?></a><br></td>
-                                                        <td class="height_class" style="width:650px"><?php echo $sale_data->customer_name; ?></td>
+                                                        <td class="height_class" style="width:150px"><?php echo $sale_data->customer_name; ?></td>
                                                         <td class="height_class text-center" style="width:200px"><a href="<?php echo base_url(); ?>Crm/SalesOrder?view_so=<?php echo $sale_data->sales_order_id; ?>" target="_blank"><?php echo $sale_data->sales_order; ?></a></td>
                                                         <td class="height_class text-center" style="width:200px"><?php echo $sale_data->sales_lpo; ?></td>
                                                         <td class="height_class text-center" style="width:200px"><?php echo $sale_data->sales_exec; ?></td>
