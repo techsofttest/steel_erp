@@ -237,136 +237,140 @@ class WorkProgress extends BaseController
 
 
 
-    public function Pdf($work_progress,$from_date)
-    {   
-       
-        if(!empty($work_progress))
-        {   
-            $pdf_data = "";
-            $total_amount = 0; 
+    public function Pdf($work_progress, $from_date = '', $to_date = '')
+    {
+        $pdf_data = "";
+        $total_revenue = 0;
+        $expenses_total = 0;
 
-            foreach($work_progress as $work_prog){
+        if (!empty($work_progress)) {
+            foreach ($work_progress as $sales_order) {
+                /* ================= INVOICE ================= */
+                $single_cash = 0;
+                $single_credit = 0;
 
-                $hasData = false;
-                foreach ($work_prog->purchase_voucher_prod as $pur_vou_prod) {
-                    if (!empty($pur_vou_prod->purchase_sales_order)) {
-                        $hasData = true;
-                        break;
+                if (!empty($sales_order->cash_invoice)) {
+                    foreach ($sales_order->cash_invoice as $cash_inv) {
+                        $single_cash += (float)$cash_inv->ci_total_amount;
                     }
                 }
 
-                if (!$hasData) {
-                    // Skip this iteration if all purchase_sales_order are empty
+                if (!empty($sales_order->credit_invoice)) {
+                    foreach ($sales_order->credit_invoice as $credit_inv) {
+                        $single_credit += (float)$credit_inv->cci_total_amount;
+                    }
+                }
+
+                $row_revenue = $single_cash + $single_credit;
+
+                /* ================= EXPENSE ================= */
+                $expenses1 = $expenses2 = $expenses3 = $expenses4 = $expenses5 = 0;
+
+                if (!empty($sales_order->purchase_vouchers)) {
+                    foreach ($sales_order->purchase_vouchers as $pur_vouch) {
+                        $expenses1 += (float)$pur_vouch->pvp_amount;
+                    }
+                }
+
+                if (!empty($sales_order->purchase_return_prod)) {
+                    foreach ($sales_order->purchase_return_prod as $pv_prod) {
+                        $expenses2 += (float)$pv_prod->prp_amount;
+                    }
+                }
+
+                if (!empty($sales_order->petty_cash)) {
+                    foreach ($sales_order->petty_cash as $p_cash) {
+                        $expenses3 += (float)$p_cash->pci_amount;
+                    }
+                }
+
+                if (!empty($sales_order->journal_voucher)) {
+                    foreach ($sales_order->journal_voucher as $jour_vouch) {
+                        if (!empty($jour_vouch->ji_debit)) {
+                            $expenses4 += (float)$jour_vouch->ji_debit;
+                        }
+                        if (!empty($jour_vouch->ji_credit)) {
+                            $expenses5 += (float)$jour_vouch->ji_credit;
+                        }
+                    }
+                }
+
+                $expenses = ($expenses1 + $expenses3 + $expenses4 + $expenses5) - $expenses2;
+
+                $sales_order_value = (float)$sales_order->so_amount_total;
+
+                /* HIDE CONDITIONS (match view) */
+                if ($expenses <= 0 || $row_revenue > ($sales_order_value * 0.5)) {
                     continue;
                 }
 
-                $pdf_data .="<tr>
-                                <td  style='width:150px;border-top: 2px solid' align='center'>{$work_prog->pv_reffer_id}</td>
-                                <td  style='width:200px;border-top: 2px solid' align='center'>{$work_prog->ven_name}</td>
-                                <td  style='width:200px;border-top: 2px solid' align='center'>{$work_prog->pv_vendor_inv}</td>
-                                <td colspan='2'  class='p-0' style='border-top: 2px solid'>
-                                    <table>";
+                /* TOTALS ONLY FOR VISIBLE ROWS */
+                $total_revenue  += $row_revenue;
+                $expenses_total += $expenses;
 
-                                        foreach ($work_prog->purchase_voucher_prod as $pur_vou_prod) {
-                                            
-                                            $pur_vou_amount = format_currency($pur_vou_prod->pvp_amount);
-                                            
-                                            $total_amount  = $pur_vou_prod->pvp_amount + $total_amount;
+                $new_date = !empty($sales_order->so_date) ? date('d-M-Y', strtotime($sales_order->so_date)) : '';
+                $so_ref   = htmlspecialchars((string)($sales_order->so_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $cust     = htmlspecialchars((string)($sales_order->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
+                $lpo      = htmlspecialchars((string)($sales_order->so_lpo ?? ''), ENT_QUOTES, 'UTF-8');
+                $exec     = htmlspecialchars((string)($sales_order->se_name ?? ''), ENT_QUOTES, 'UTF-8');
 
-                                            $pdf_data .="<tr style='background: unset;border-bottom: hidden !important;'>";
-
-                                            if (!empty($pur_vou_prod->purchase_sales_order)) {
-
-                                                foreach ($pur_vou_prod->purchase_sales_order as $pur_sales_ord) {
-                                                            
-                                                    $pdf_data .="<td  style='width:150px' align='center'>{$pur_sales_ord->so_reffer_no}</td>";
-                                                
-                                                }
-                                                
-                                                $pdf_data .="<td  style='width:100px;' align='right'>{$pur_vou_amount}</td>";
-                                            }
-
-                                            $pdf_data .="</tr>";
-                                        }
-                                
-
-                                    $pdf_data .= "</table>
-                                    
-                                </td>";
-
-                                
-                                
-
-                $pdf_data .="</tr>";
-                            
-            
-                
+                $pdf_data .= "<tr>
+                                <td width='80px' align='center'>{$new_date}</td>
+                                <td width='100px' align='center'>{$so_ref}</td>
+                                <td width='220px' align='left'>{$cust}</td>
+                                <td width='100px' align='center'>{$lpo}</td>
+                                <td width='100px' align='center'>{$exec}</td>
+                                <td width='100px' align='right'>" . format_currency($sales_order_value) . "</td>
+                                <td width='100px' align='right'>" . format_currency($row_revenue) . "</td>
+                                <td width='100px' align='right'>" . format_currency($expenses) . "</td>
+                            </tr>";
             }
+        }
 
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='8' align='center'>No Data Found !!</td></tr>";
+        }
 
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($to_date)) {
+            $dates = "As on " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = $from_date;
+        } else {
+            $dates = "";
+        }
 
+        $title = "Work_In_Progress";
 
-            
-            if(empty($from_date)  )
-            {
-             
-               $dates = "";
-            }
-            else
-            {
-               $dates = $from_date;
-            }
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
 
-            $title = "SQR";
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
 
-           // $mpdf = new \Mpdf\Mpdf();
-
-           
-           $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-           $fontDirs = $defaultConfig['fontDir'];
-
-           $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-           $fontData = $defaultFontConfig['fontdata'];
-
-
-           $mpdf = new \Mpdf\Mpdf([
-            'format' => 'Letter', // Custom page size in millimeters
-            //'format' => [300, 600], // Width: 300mm, Height: 600mm (custom large page)
-            'default_font_size' => 9, 
-            'margin_left' => 5, 
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
             'margin_right' => 5,
             'fontDir' => array_merge($fontDirs, [
                 __DIR__ . '/fonts'
             ]),
             'fontdata' => $fontData + [
                 'bentonsans' => [
-                  
                     'R' => 'OpenSans-Regular.ttf',
                     'B' => 'OpenSans-Bold.ttf',
                 ],
             ],
             'default_font' => 'bentonsans'
-            
         ]);
-                
-        
-        
-       
-        
 
-            
+        $mpdf->SetTitle('Work In Progress');
 
-            $mpdf->SetTitle('Work In Progress'); // Set the title
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
 
-            //$sales_amount = format_currency($sales_amount);
-            
-            //$sales_diff_amount = format_currency($sales_diff_amount);
-
-
-           // $total_quot_amount = format_currency($total_quot_amount);
-
-            $html ='
-        
+        $html = '
             <style>
             th, td {
                 padding-top: 10px;
@@ -375,143 +379,67 @@ class WorkProgress extends BaseController
                 padding-right: 5px;
                 font-size: 12px;
             }
-              
-            p{
-                
+            p {
                 font-size: 12px;
-
             }
-            .dec_width
-            {
-                width:30%
+            .dec_width {
+                width: 30%;
             }
-            .disc_color
-            {
-                color:red;
+            .disc_color {
+                color: red;
             }
-            
             </style>
-        
+
             <table>
-            
-            <tr>
-            
-            
-        
-            <td>
-        
-            <h3>Al Fuzail Engineering Services WLL</h3>
-            <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-            <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-            
-            
-            </td>
-            
-            </tr>
-        
+                <tr>
+                    <td>
+                        <h3>Al Fuzail Engineering Services WLL</h3>
+                        <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                        <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                    </td>
+                </tr>
             </table>
-        
-        
-        
+
             <table width="100%" style="margin-top:10px;">
-            
-        
-            <tr width="100%">
-            <td>Period : '.$dates.'</td>
-            <td align="right"><h3>Work In Progress</h3></td>
-        
-            </tr>
-        
+                <tr width="100%">
+                    <td>' . $periodHtml . '</td>
+                    <td align="right"><h3>Work In Progress</h3></td>
+                </tr>
             </table>
 
-           
-        
-            <table  width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-        
-            <tr>
-            
-            <th align="center" width="150px" style="border-top: 2px solid">Purchase Voucher</th>
-        
-            <th align="center" width="200px" style="border-top: 2px solid">Vendor</th>
-        
-            <th align="center" width="200px" style="border-top: 2px solid">Vendor Invoice Reff</th>
-        
-            <th align="center" width="150px" style="border-top: 2px solid">Sales Order Reff</th>
+            <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+                <tr>
+                    <th align="center" width="80px" style="border-bottom: 2px solid">Date</th>
+                    <th align="center" width="100px" style="border-bottom: 2px solid">Sales Order Ref</th>
+                    <th align="left" width="220px" style="border-bottom: 2px solid">Customer Name</th>
+                    <th align="center" width="100px" style="border-bottom: 2px solid">LPO Ref</th>
+                    <th align="center" width="100px" style="border-bottom: 2px solid">Sales Executive</th>
+                    <th align="right" width="100px" style="border-bottom: 2px solid">Sales Order Value</th>
+                    <th align="right" width="100px" style="border-bottom: 2px solid">Revenue</th>
+                    <th align="right" width="100px" style="border-bottom: 2px solid">Expenses</th>
+                </tr>
 
-            <th align="center" width="100px" style="border-top: 2px solid">Amount</th>
+                ' . $pdf_data . '
 
-           
-            
-
-            
-
-         
-            </tr>
-
-             
-            '.$pdf_data.'
-
-            <tr>
-
-                <td style="border-top: 2px solid;" width="150px">Total</td>
-                <td style="border-top: 2px solid;" width="200px"></td>
-                <td style="border-top: 2px solid;" width="200px"></td>
-                <td colspan="2"  class="p-0" style="border-top: 2px solid">
-                    <table>
-                      
-                       <tr style="background: unset;border-bottom: hidden !important;">
-                            <td style="" width="150px"></td>
-                            <td style="" align="right" width="100px">'.format_currency($total_amount).'</td>
-                    
-                        </tr>
-                    
-                    </table>
-                    
-                </td>
-                
-               
-                
-            
-            </tr>
-            
+                <tr>
+                    <td style="border-top: 2px solid;" width="80px"><b>Total</b></td>
+                    <td style="border-top: 2px solid;" colspan="5"></td>
+                    <td style="border-top: 2px solid;" align="right" width="100px"><b>' . format_currency($total_revenue) . '</b></td>
+                    <td style="border-top: 2px solid;" align="right" width="100px"><b>' . format_currency($expenses_total) . '</b></td>
+                </tr>
             </table>
+        ';
 
+        $mpdf->WriteHTML($html);
 
-        
-            ';
-           //echo $html; exit();
-        
-            $mpdf->WriteHTML($html);
-
-            // Generate the PDF content
-           // Generate the PDF content but do not output it immediately (use 'S' to return it as a string)
-           
-           /*$pdf_content = $mpdf->Output('', 'S'); // 'S' returns the PDF as a string
-
-            // Set headers for inline display with the correct filename
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $this->response->setHeader('Content-Disposition', 'inline; filename="Sales_Quotation_Report.pdf"');
-            $this->response->setHeader('Content-Length', strlen($pdf_content)); // Optional but helps ensure the browser knows the size
-
-            // Send the response with the PDF content
-            $this->response->setBody($pdf_content);
-            $this->response->send();*/
-            
+        if (ob_get_length()) {
             ob_clean();
+        }
 
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
 
-            exit();
-
-
-    }
-            
-
-           
-
-       
+        exit();
     }
 
 
