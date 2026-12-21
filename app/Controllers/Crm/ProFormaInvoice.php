@@ -1770,12 +1770,45 @@ class ProFormaInvoice extends BaseController
 
 
                $footer_common = '<table style="border-top:1px solid; border-collapse: collapse; width: 100%; margin-top:0px;">
-    
+                                    <tr>
+                                        
+                                        <td><i> </i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        <td><i></i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        <td><i></i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        
+
+                                    </tr> 
+                                    <tr>
+                                        
+                                        <td><i> </i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        <td><i></i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        <td><i></i></td>
+
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        
+                                        
+
+                                    </tr> 
                                     <tr>
                                     
                                         <td><i>Received by: </i></td>
 
-                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                         
                                         <td><i>Prepared by:</i></td>
 
@@ -1783,14 +1816,13 @@ class ProFormaInvoice extends BaseController
                         
                                         <td><i>Finance Dept:</i></td>
 
-                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-                        
-                                        <td><i>Workshop Manager</i></td>
+                                        
+                                        
                         
                                     
                         
                                     </tr>
-
+                                    <tr></tr>
 
                                     <tr>
                                     
