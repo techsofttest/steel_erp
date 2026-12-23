@@ -269,7 +269,7 @@ class PurchaseOrderSummaryReport extends BaseController
 
         $data['products'] = $this->common_model->FetchAllOrder('crm_products', 'product_id', 'desc');
 
-        if (!empty($_POST['pdf'])) {
+        if (!empty($_POST['pdf']) || (isset($_GET['action']) && $_GET['action'] == "Print")) {
             $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates']);
         }
 
@@ -286,142 +286,139 @@ class PurchaseOrderSummaryReport extends BaseController
     }
 
 
-   public function Pdf($purchase_order, $from_date, $to_date)
+   public function Pdf($purchase_order, $from_date = '', $to_date = '')
     {
+        $pdf_data = "";
+        $total_amount = 0;
+
         if (!empty($purchase_order)) {
-            $pdf_data = "";
-
-            // Variable to track grand total
-            $total_amount = 0;
-
             foreach ($purchase_order as $order_data) {
-                
-                // Calculate total
-                $total_amount = $total_amount + $order_data->po_amount;
+                $po_amount = (float)($order_data->po_amount ?? 0);
+                $total_amount += $po_amount;
 
                 // Fetch Vendor Name
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->po_vendor_name]);
 
-                // Format Date
-                $new_date = date('d-m-Y', strtotime($order_data->po_date));
+                $new_date = !empty($order_data->po_date) ? date('d-M-Y', strtotime($order_data->po_date)) : '';
+                $po_ref   = htmlspecialchars((string)($order_data->po_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $vend     = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
 
-                // Start Row
-                $pdf_data .= "<tr>";
-
-                // 1. Date
-                $pdf_data .= "<td style='border-top: 2px solid'>{$new_date}</td>";
-
-                // 2. Purchase Order Ref
-                $pdf_data .= "<td style='border-top: 2px solid'>{$order_data->po_reffer_no}</td>";
-
-                // 3. Vendor Name
-                $pdf_data .= "<td style='border-top: 2px solid'>" . ($vendor->cc_customer_name ?? '') . "</td>";
-
-                // 4. PO Amount
-                $pdf_data .= "<td style='border-top: 2px solid; text-align:right;'>" . format_currency($order_data->po_amount) . "</td>";
-
-                $pdf_data .= "</tr>";
+                $pdf_data .= "<tr>
+                                <td width='90px' align='center'>{$new_date}</td>
+                                <td width='130px' align='center'>{$po_ref}</td>
+                                <td align='left'>{$vend}</td>
+                                <td width='120px' align='right'>" . format_currency($po_amount) . "</td>
+                            </tr>";
             }
-
-            // Handle Date Display Range
-            if (empty($from_date) && empty($to_date)) {
-                $dates = "";
-            } else {
-                $dates = $from_date . " to " . $to_date;
-            }
-
-            $title = "SQR";
-
-            // Mpdf Configuration
-            $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-            $fontDirs = $defaultConfig['fontDir'];
-
-            $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-            $fontData = $defaultFontConfig['fontdata'];
-
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'Letter-L', 
-                'default_font_size' => 9,
-                'margin_left' => 5,
-                'margin_right' => 5,
-                'autoPageBreak' => true,
-                'fontDir' => array_merge($fontDirs, [
-                    __DIR__ . '/fonts'
-                ]),
-                'fontdata' => $fontData + [
-                    'bentonsans' => [
-                        'R' => 'OpenSans-Regular.ttf',
-                        'B' => 'OpenSans-Bold.ttf',
-                    ],
-                ],
-                'default_font' => 'bentonsans'
-            ]);
-
-            $mpdf->SetTitle('Purchase Order Report');
-
-            $html = '
-        
-            <style>
-            th, td {
-                padding-top: 10px;
-                padding-bottom: 10px;
-                padding-left: 5px;
-                padding-right: 5px;
-                font-size: 12px;
-            }
-            p {
-                font-size: 12px;
-            }
-            </style>
-        
-            <table>
-                <tr>
-                    <td>
-                        <h3>Al Fuzail Engineering Services WLL</h3>
-                        <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-                        <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-                    </td>
-                </tr>
-            </table>
-        
-            <table width="100%" style="margin-top:10px;">
-                <tr width="100%">
-                    <td>Period : ' . $dates . '</td>
-                    <td align="right"><h2>Purchase Order Report</h2></td>
-                </tr>
-            </table>
-            
-            <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-                <thead>
-                    <tr>
-                        <th align="left">Date</th>
-                        <th align="left">PO Ref</th>
-                        <th align="left">Vendor</th>
-                        <th align="right">PO Amount</th>
-                    </tr>
-                </thead>
-                
-                <tbody>
-                    ' . $pdf_data . '
-                </tbody>
-
-                <tfoot>
-                    <tr>
-                        <td style="border-top: 2px solid; font-weight:bold;">Total</td>
-                        <td style="border-top: 2px solid;"></td>
-                        <td style="border-top: 2px solid;"></td>
-                        <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
-                    </tr>    
-                </tfoot>
-           
-            </table>
-            ';
-
-            $mpdf->WriteHTML($html);
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
         }
+
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='4' align='center'>No Data Found !!</td></tr>";
+        }
+
+        // Handle Date Display Range
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
+
+        $title = "Purchase_Order_Summary_Report";
+
+        // Mpdf Configuration
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
+
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
+
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [
+                __DIR__ . '/fonts'
+            ]),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
+                ],
+            ],
+            'default_font' => 'bentonsans'
+        ]);
+
+        $mpdf->SetTitle('Purchase Order Summary Report');
+
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
+
+        $html = '
+        <style>
+        th, td {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            padding-left: 5px;
+            padding-right: 5px;
+            font-size: 12px;
+        }
+        p {
+            font-size: 12px;
+        }
+        </style>
+
+        <table>
+            <tr>
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:10px;">
+            <tr width="100%">
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Purchase Order Summary Report</h3></td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+            <thead>
+                <tr>
+                    <th align="center" width="90px" style="border-bottom: 2px solid;">Date</th>
+                    <th align="center" width="130px" style="border-bottom: 2px solid;">PO Ref</th>
+                    <th align="left" style="border-bottom: 2px solid;">Vendor</th>
+                    <th align="right" width="120px" style="border-bottom: 2px solid;">PO Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                ' . $pdf_data . '
+                <tr>
+                    <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                    <td style="border-top: 2px solid;"></td>
+                    <td style="border-top: 2px solid;"></td>
+                    <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
+                </tr>
+            </tbody>
+        </table>
+        ';
+
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
+        }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
 
