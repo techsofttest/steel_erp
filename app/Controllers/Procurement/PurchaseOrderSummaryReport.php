@@ -292,6 +292,7 @@ class PurchaseOrderSummaryReport extends BaseController
         $total_amount = 0;
 
         if (!empty($purchase_order)) {
+            $i = 1;
             foreach ($purchase_order as $order_data) {
                 $po_amount = (float)($order_data->po_amount ?? 0);
                 $total_amount += $po_amount;
@@ -304,16 +305,18 @@ class PurchaseOrderSummaryReport extends BaseController
                 $vend     = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
 
                 $pdf_data .= "<tr>
+                                <td width='50px' align='center'>{$i}</td>
                                 <td width='90px' align='center'>{$new_date}</td>
                                 <td width='130px' align='center'>{$po_ref}</td>
                                 <td align='left'>{$vend}</td>
                                 <td width='120px' align='right'>" . format_currency($po_amount) . "</td>
                             </tr>";
+                $i++;
             }
         }
 
         if ($pdf_data === "") {
-            $pdf_data = "<tr><td colspan='4' align='center'>No Data Found !!</td></tr>";
+            $pdf_data = "<tr><td colspan='5' align='center'>No Data Found !!</td></tr>";
         }
 
         // Handle Date Display Range
@@ -392,6 +395,7 @@ class PurchaseOrderSummaryReport extends BaseController
         <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
             <thead>
                 <tr>
+                    <th align="center" width="50px" style="border-bottom: 2px solid;">Sl no</th>
                     <th align="center" width="90px" style="border-bottom: 2px solid;">Date</th>
                     <th align="center" width="130px" style="border-bottom: 2px solid;">PO Ref</th>
                     <th align="left" style="border-bottom: 2px solid;">Vendor</th>
@@ -402,8 +406,7 @@ class PurchaseOrderSummaryReport extends BaseController
                 ' . $pdf_data . '
                 <tr>
                     <td style="border-top: 2px solid; font-weight:bold;">Total</td>
-                    <td style="border-top: 2px solid;"></td>
-                    <td style="border-top: 2px solid;"></td>
+                    <td style="border-top: 2px solid;" colspan="3"></td>
                     <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
                 </tr>
             </tbody>
