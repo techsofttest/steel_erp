@@ -408,8 +408,6 @@ if ($data6 != "" || $data7 != "") {
         $balance = 0;
 
         if (!empty($purchase_order)) {
-            $border_style = "border-top: 1px solid #d0d0d0;";
-
             foreach ($purchase_order as $order_data) {
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->po_vendor_name]);
                 $vendor_name = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
@@ -429,7 +427,6 @@ if ($data6 != "" || $data7 != "") {
                 foreach ($product_details as $prod_del) {
                     $row_count++;
                     $is_first = ($row_count == 1);
-                    $current_border = ($is_first && $sl_no > 1) ? $border_style : "";
 
                     $so_ref        = htmlspecialchars((string)($prod_del->so_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
                     $prod_name     = htmlspecialchars((string)($prod_del->product_details ?? ''), ENT_QUOTES, 'UTF-8');
@@ -445,20 +442,20 @@ if ($data6 != "" || $data7 != "") {
                     $balance   += $diff;
 
                     $pdf_rows .= '<tr>';
-                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . ($is_first ? $sl_no : '') . '</td>';
-                    $pdf_rows .= '<td align="center" style="white-space: nowrap;' . $current_border . '">' . ($is_first ? $po_date : '') . '</td>';
-                    $pdf_rows .= '<td align="center" style="white-space: nowrap;' . $current_border . '">' . ($is_first ? $po_ref : '') . '</td>';
-                    $pdf_rows .= '<td align="left" style="' . $current_border . '">' . ($is_first ? $vendor_name : '') . '</td>';
-                    $pdf_rows .= '<td align="center" style="white-space: nowrap;' . $current_border . '">' . $so_ref . '</td>';
-                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . $vend_inv . '</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . ($is_first ? format_currency($po_main_amt) : '') . '</td>';
-                    $pdf_rows .= '<td align="left" style="' . $current_border . '">' . $prod_name . '</td>';
-                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . format_currency($pop_qty) . '</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($pop_rate) . '</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($pop_discount) . '%</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($pop_amt_val) . '</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($po_pvp_val) . '</td>';
-                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($diff) . '</td>';
+                    $pdf_rows .= '<td align="center">' . ($is_first ? $sl_no : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="white-space: nowrap;">' . ($is_first ? $po_date : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="white-space: nowrap;">' . ($is_first ? $po_ref : '') . '</td>';
+                    $pdf_rows .= '<td align="left">' . ($is_first ? $vendor_name : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="white-space: nowrap;">' . $so_ref . '</td>';
+                    $pdf_rows .= '<td align="center">' . $vend_inv . '</td>';
+                    $pdf_rows .= '<td align="right">' . ($is_first ? format_currency($po_main_amt) : '') . '</td>';
+                    $pdf_rows .= '<td align="left">' . $prod_name . '</td>';
+                    $pdf_rows .= '<td align="center">' . format_currency($pop_qty) . '</td>';
+                    $pdf_rows .= '<td align="right">' . format_currency($pop_rate) . '</td>';
+                    $pdf_rows .= '<td align="right">' . format_currency($pop_discount) . '%</td>';
+                    $pdf_rows .= '<td align="right">' . format_currency($pop_amt_val) . '</td>';
+                    $pdf_rows .= '<td align="right">' . format_currency($po_pvp_val) . '</td>';
+                    $pdf_rows .= '<td align="right">' . format_currency($diff) . '</td>';
                     $pdf_rows .= '</tr>';
                 }
 
