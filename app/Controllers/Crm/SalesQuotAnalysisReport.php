@@ -264,211 +264,218 @@ class SalesQuotAnalysisReport extends BaseController
 
     
 
-    public function Pdf($quotation_data, $from_date, $to_date)
+    public function Pdf($quotation_data, $from_date = '', $to_date = '')
     {
+        $pdf_data = "";
+        $quot_prod_total = 0;
+        $sales_prod_total = 0;
+        $diff_total = 0;
+        $quot_diff_total = 0;
+        $sl_no = 1;
 
         if (!empty($quotation_data)) {
-
-            if (ob_get_length()) ob_end_clean();
-
-            $pdf_data = "";
-            $quot_prod_total = 0;
-            $sales_prod_total = 0;
-            $diff_total = 0;
-            $quot_diff_total = 0;
-
             foreach ($quotation_data as $quot_data) {
                 $new_date = !empty($quot_data->qd_date) ? date('d-M-Y', strtotime($quot_data->qd_date)) : '';
+                $qd_ref   = htmlspecialchars((string)($quot_data->qd_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $cust     = htmlspecialchars((string)($quot_data->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
+                $exec     = htmlspecialchars((string)($quot_data->se_name ?? ''), ENT_QUOTES, 'UTF-8');
 
-                $pdf_data .= "
-                    <tr>
-                        <td class='text-center' width='7%'>$new_date</td>
-                        <td class='text-center' width='8%'>{$quot_data->qd_reffer_no}</td>
-                        <td width='15%'>{$quot_data->cc_customer_name}</td>
-                        <td width='10%'>{$quot_data->se_name}</td>
-                        <td colspan='8' class='p-0'>
-                            <table width='100%'>
-                ";
+                $quot_products = $quot_data->quotation_product ?? [];
+                $is_first_quot_row = true;
 
-                if (!empty($quot_data->quotation_product)) {
-                    foreach ($quot_data->quotation_product as $quot_prod) {
-                        $quot_rate = format_currency($quot_prod->qpd_rate);
-                        $quot_disc = format_currency($quot_prod->qpd_discount);
-                        $quot_amount = format_currency($quot_prod->qpd_amount);
+                if (!empty($quot_products)) {
+                    foreach ($quot_products as $quot_prod) {
+                        $prod_name = htmlspecialchars((string)($quot_prod->product_details ?? ''), ENT_QUOTES, 'UTF-8');
+                        $qty_disp  = htmlspecialchars((string)($quot_prod->qpd_quantity ?? ''), ENT_QUOTES, 'UTF-8');
+                        $qpd_rate  = (float)($quot_prod->qpd_rate ?? 0);
+                        $qpd_disc  = (float)($quot_prod->qpd_discount ?? 0);
+                        $qpd_amt   = (float)($quot_prod->qpd_amount ?? 0);
 
-                        $pdf_data .= "
-                            <tr style='background: unset; border-bottom: hidden !important;'>
-                                <td width='30%'>{$quot_prod->product_details}</td>
-                                <td align='center' width='8%'>{$quot_prod->qpd_quantity}</td>
-                                <td align='right' width='10%'>{$quot_rate}</td>
-                                <td align='center' width='10%'>{$quot_disc}</td>
-                                <td align='right' width='12%'>{$quot_amount}</td>
-                                <td colspan='3' class='p-0'>
-                                    <table width='100%'>
-                        ";
+                        $quot_prod_total += $qpd_amt;
 
-                        $quot_prod_total += $quot_prod->qpd_amount;
+                        $sales_orders = $quot_prod->sales_orders ?? [];
+                        if (!empty($sales_orders)) {
+                            $is_first_prod_row = true;
+                            foreach ($sales_orders as $sal_ord) {
+                                $so_ref    = htmlspecialchars((string)($sal_ord->so_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                                $spd_amt   = (float)($sal_ord->spd_amount ?? 0);
+                                $diff      = $qpd_amt - $spd_amt;
 
-                        if (!empty($quot_prod->sales_orders)) {
-
-                            foreach ($quot_prod->sales_orders as $sal_ord) {
-                                $sales_amount = format_currency($sal_ord->spd_amount);
-                                $diff = $quot_prod->qpd_amount - $sal_ord->spd_amount;
-                                $sales_prod_total += $sal_ord->spd_amount;
+                                $sales_prod_total += $spd_amt;
                                 $diff_total += $diff;
-                                $diff_formatted = format_currency($diff);
 
-                                $pdf_data .= "
-                                    <tr style='background: unset; border-bottom: hidden !important;'>
-                                        <td align='center' width='33%'>{$sal_ord->so_reffer_no}</td>
-                                        <td align='right'  width='33%'>{$sales_amount}</td>
-                                        <td align='right'  width='34%'>{$diff_formatted}</td>
-                                    </tr>
-                                ";
+                                $pdf_data .= '<tr>';
+                                $pdf_data .= '<td align="center">' . ($is_first_quot_row ? $sl_no : '') . '</td>';
+                                $pdf_data .= '<td align="center" style="white-space: nowrap;">' . ($is_first_quot_row ? $new_date : '') . '</td>';
+                                $pdf_data .= '<td align="center" style="white-space: nowrap;">' . ($is_first_quot_row ? $qd_ref : '') . '</td>';
+                                $pdf_data .= '<td align="left">' . ($is_first_quot_row ? $cust : '') . '</td>';
+                                $pdf_data .= '<td align="center">' . ($is_first_quot_row ? $exec : '') . '</td>';
+                                $pdf_data .= '<td align="left">' . ($is_first_prod_row ? $prod_name : '') . '</td>';
+                                $pdf_data .= '<td align="center">' . ($is_first_prod_row ? $qty_disp : '') . '</td>';
+                                $pdf_data .= '<td align="right">' . ($is_first_prod_row ? format_currency($qpd_rate) : '') . '</td>';
+                                $pdf_data .= '<td align="right">' . ($is_first_prod_row ? format_currency($qpd_disc) . '%' : '') . '</td>';
+                                $pdf_data .= '<td align="right">' . ($is_first_prod_row ? format_currency($qpd_amt) : '') . '</td>';
+                                $pdf_data .= '<td align="center" style="white-space: nowrap;">' . $so_ref . '</td>';
+                                $pdf_data .= '<td align="right">' . format_currency($spd_amt) . '</td>';
+                                $pdf_data .= '<td align="right">' . format_currency($diff) . '</td>';
+                                $pdf_data .= '</tr>';
+
+                                $is_first_quot_row = false;
+                                $is_first_prod_row = false;
                             }
-
                         } else {
-                            
-                            $pdf_data .= "
-                                <tr style='background: unset; border-bottom: hidden !important;'>
-                                    <td></td><td></td><td align='right'>{$quot_prod->qpd_amount}</td>
-                                </tr>
-                            ";
-                            $quot_diff_total += $quot_prod->qpd_amount;
+                            $quot_diff_total += $qpd_amt;
+
+                            $pdf_data .= '<tr>';
+                            $pdf_data .= '<td align="center">' . ($is_first_quot_row ? $sl_no : '') . '</td>';
+                            $pdf_data .= '<td align="center" style="white-space: nowrap;">' . ($is_first_quot_row ? $new_date : '') . '</td>';
+                            $pdf_data .= '<td align="center" style="white-space: nowrap;">' . ($is_first_quot_row ? $qd_ref : '') . '</td>';
+                            $pdf_data .= '<td align="left">' . ($is_first_quot_row ? $cust : '') . '</td>';
+                            $pdf_data .= '<td align="center">' . ($is_first_quot_row ? $exec : '') . '</td>';
+                            $pdf_data .= '<td align="left">' . $prod_name . '</td>';
+                            $pdf_data .= '<td align="center">' . $qty_disp . '</td>';
+                            $pdf_data .= '<td align="right">' . format_currency($qpd_rate) . '</td>';
+                            $pdf_data .= '<td align="right">' . format_currency($qpd_disc) . '%</td>';
+                            $pdf_data .= '<td align="right">' . format_currency($qpd_amt) . '</td>';
+                            $pdf_data .= '<td align="center"></td>';
+                            $pdf_data .= '<td align="right"></td>';
+                            $pdf_data .= '<td align="right">' . format_currency($qpd_amt) . '</td>';
+                            $pdf_data .= '</tr>';
+
+                            $is_first_quot_row = false;
                         }
-
-                        $final_diff_total = $diff_total + $quot_diff_total;
-
-                        $pdf_data .= "
-                                    </table>
-                                </td>
-                            </tr>
-                        ";
                     }
+                } else {
+                    $pdf_data .= '<tr>';
+                    $pdf_data .= '<td align="center">' . $sl_no . '</td>';
+                    $pdf_data .= '<td align="center" style="white-space: nowrap;">' . $new_date . '</td>';
+                    $pdf_data .= '<td align="center" style="white-space: nowrap;">' . $qd_ref . '</td>';
+                    $pdf_data .= '<td align="left">' . $cust . '</td>';
+                    $pdf_data .= '<td align="center">' . $exec . '</td>';
+                    $pdf_data .= '<td colspan="8"></td>';
+                    $pdf_data .= '</tr>';
                 }
 
-                $pdf_data .= "</table></td></tr>";
+                $sl_no++;
             }
-
-            $dates = (empty($from_date) && empty($to_date)) ? "" : $from_date . " to " . $to_date;
-            $title = "SQR";
-
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'A4-L',
-                'default_font_size' => 9,
-                'margin_left' => 5,
-                'margin_right' => 5,
-                'margin_top' => 10,
-                'margin_bottom' => 10,
-                'default_font' => 'dejavusans'
-            ]);
-
-            // No AddPage() needed here
-            $mpdf->SetHTMLHeader('');
-            $mpdf->SetHTMLFooter('');
-
-            $html = '
-            <style>
-                body { font-family: sans-serif; font-size: 10pt; margin: 0; padding: 0; }
-                th, td { padding: 4px; font-size: 10px; border: none; vertical-align: top; }
-                table { border-collapse: collapse; width: 100%; border-spacing: 0; }
-                h3, p { margin: 0; padding: 0; }
-            </style>
-
-            <div style="margin-top:0;">
-            <table width="100%">
-                <tr>
-                    <td>
-                        <h3>Al Fuzail Engineering Services WLL</h3>
-                        <p>Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p>
-                        <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-                    </td>
-                </tr>
-            </table>
-
-            <table width="100%" style="margin-top:5px;">
-                <tr>
-                    <td>Period : ' . $dates . '</td>
-                    <td align="right"><h3>Sales Quotation Analysis Report</h3></td>
-                </tr>
-            </table>
-
-            <table width="100%" style="font-size: 10px; margin-top:5px; border-top:2px solid #000;">
-                <tr>
-                    <th align="center" width="7%" style="border-top: 2px solid;">Date</th>
-                    <th align="center" width="8%" style="border-top: 2px solid;">Quotation Ref.</th>
-                    <th align="center" width="15%" style="border-top: 2px solid;">Customer</th>
-                    <th align="center" width="10%" style="border-top: 2px solid;">Sales Executive</th>
-                    <th colspan="8" width="60%" style="border-top: 2px solid;">
-                        <table width="100%">
-                            <tr>
-                                <th align="center" width="30%">Product</th>
-                                <th align="center" width="8%">Qty</th>
-                                <th align="center" width="10%">Rate</th>
-                                <th align="center" width="10%">Discount</th>
-                                <th align="center" width="12%">Amount</th>
-                                <th colspan="3" width="30%">
-                                    <table width="100%">
-                                        <tr>
-                                            <th align="center" width="33%">Sales Order</th>
-                                            <th align="center" width="33%">Amount</th>
-                                            <th align="center" width="34%">Difference</th>
-                                        </tr>
-                                    </table>
-                                </th>
-                            </tr>
-                        </table>
-                    </th>
-                </tr>
-                ' . $pdf_data . '
-                <tr>
-
-                    <td style="border-top: 2px solid;" width="50px">Total</td>
-                    <td style="border-top: 2px solid;" width="50px"></td>
-                    <td style="border-top: 2px solid;" width="50px"></td>
-                    <td style="border-top: 2px solid;" width="50px"></td>
-                    <td colspan="8"  class="p-0" style="border-top: 2px solid">
-                        <table>
-                            <tr style="background: unset;border-bottom: hidden !important;">
-
-                                <td  width="200"></td>
-                                <td  width="40px"></td>
-                                <td  width="80px"></td>
-                                <td  width="80px" ></td>
-                            
-                                <td  width="100px" align="right"><b>'.format_currency($quot_prod_total).'</b></td>
-
-                                <td colspan="3"  class="p-0">
-
-                                    <table>
-
-                                        <tr style="background: unset;border-bottom: hidden !important;">
-
-                                            <td  width="100px"></td>
-                                            <td  width="90px" align="right"><b>'.format_currency($sales_prod_total).'</b></td>
-                                            <td  width="80px" align="right"><b>'.format_currency($final_diff_total).'</b></td>
-                                        
-                                        </tr>
-                                    
-                                    </table>
-                                
-                                </td>
-                        
-                            </tr>
-                        
-                        </table>
-                    </td>
-                
-                </tr>
-            </table>
-            </div>
-            ';
-
-            $mpdf->WriteHTML($html);
-            $mpdf->Output('SQR.pdf', \Mpdf\Output\Destination::INLINE);
-            exit;
         }
-    
+
+        $final_diff_total = $diff_total + $quot_diff_total;
+
+        if ($pdf_data === "") {
+            $pdf_data = '<tr><td colspan="13" align="center">No Data Found !!</td></tr>';
+        }
+
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
+
+        $title = "Sales_Quotation_Analysis_Report";
+
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
+
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 8,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [
+                __DIR__ . '/fonts'
+            ]),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
+                ],
+            ],
+            'default_font' => 'bentonsans'
+        ]);
+
+        $mpdf->SetTitle('Sales Quotation Analysis Report');
+
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
+
+        $html = '
+        <style>
+            th, td {
+                padding-top: 8px;
+                padding-bottom: 8px;
+                padding-left: 4px;
+                padding-right: 4px;
+                font-size: 10px;
+                vertical-align: top;
+            }
+            p {
+                font-size: 12px;
+            }
+        </style>
+
+        <table>
+            <tr>
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:10px;">
+            <tr width="100%">
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Sales Quotation Analysis Report</h3></td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+            <tr>
+                <th align="center" width="35px" style="border-bottom: 2px solid; white-space: nowrap;">Sl no</th>
+                <th align="center" width="65px" style="border-bottom: 2px solid; white-space: nowrap;">Date</th>
+                <th align="center" width="85px" style="border-bottom: 2px solid; white-space: nowrap;">Quotation Ref</th>
+                <th align="left" width="115px" style="border-bottom: 2px solid;">Customer Name</th>
+                <th align="center" width="80px" style="border-bottom: 2px solid;">Sales Executive</th>
+                <th align="left" width="185px" style="border-bottom: 2px solid;">Product</th>
+                <th align="center" width="50px" style="border-bottom: 2px solid;">Quantity</th>
+                <th align="right" width="60px" style="border-bottom: 2px solid;">Rate</th>
+                <th align="right" width="55px" style="border-bottom: 2px solid;">Discount</th>
+                <th align="right" width="70px" style="border-bottom: 2px solid;">Amount</th>
+                <th align="center" width="80px" style="border-bottom: 2px solid; white-space: nowrap;">Sales Order</th>
+                <th align="right" width="70px" style="border-bottom: 2px solid;">Amount</th>
+                <th align="right" width="70px" style="border-bottom: 2px solid;">Difference</th>
+            </tr>
+
+            ' . $pdf_data . '
+
+            <tr>
+                <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                <td style="border-top: 2px solid;" colspan="8"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($quot_prod_total) . '</td>
+                <td style="border-top: 2px solid;"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($sales_prod_total) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($final_diff_total) . '</td>
+            </tr>
+        </table>
+        ';
+
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
+        }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
 
