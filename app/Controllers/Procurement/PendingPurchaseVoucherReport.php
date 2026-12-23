@@ -434,9 +434,9 @@ class PendingPurchaseVoucherReport extends BaseController
                 $vend     = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
 
                 $pdf_data .= "<tr>
-                                <td width='50px' align='center'>{$i}</td>
-                                <td width='85px' align='center'>{$new_date}</td>
-                                <td width='120px' align='center'>{$po_ref}</td>
+                                <td width='50px' align='center' style='white-space: nowrap;'>{$i}</td>
+                                <td width='85px' align='center' style='white-space: nowrap;'>{$new_date}</td>
+                                <td width='160px' align='center' style='white-space: nowrap;'>{$po_ref}</td>
                                 <td align='left'>{$vend}</td>
                                 <td width='95px' align='right'>" . format_currency($po_total) . "</td>
                                 <td width='95px' align='right'>" . format_currency($booked_note) . "</td>
@@ -530,9 +530,9 @@ class PendingPurchaseVoucherReport extends BaseController
 
         <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
             <tr>
-                <th align="center" width="50px" style="border-bottom: 2px solid;">Sl no</th>
-                <th align="center" width="85px" style="border-bottom: 2px solid;">Date</th>
-                <th align="center" width="120px" style="border-bottom: 2px solid;">Purchase Order Ref.</th>
+                <th align="center" width="50px" style="border-bottom: 2px solid; white-space: nowrap;">Sl no</th>
+                <th align="center" width="85px" style="border-bottom: 2px solid; white-space: nowrap;">Date</th>
+                <th align="center" width="160px" style="border-bottom: 2px solid; white-space: nowrap;">Purchase Order Ref.</th>
                 <th align="left" style="border-bottom: 2px solid;">Vendor</th>
                 <th align="right" width="95px" style="border-bottom: 2px solid;">Amount</th>
                 <th align="right" width="95px" style="border-bottom: 2px solid;">Recieved</th>
