@@ -271,7 +271,7 @@ class PurchaseVoucherSummaryReport extends BaseController
 
         $data['products'] = $this->common_model->FetchAllOrder('crm_products', 'product_id', 'desc');
 
-        if (!empty($_POST['pdf'])) {
+        if (!empty($_POST['pdf']) || (isset($_GET['action']) && $_GET['action'] == "Print")) {
             $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates']);
         }
 
@@ -285,146 +285,145 @@ class PurchaseVoucherSummaryReport extends BaseController
     }
 
 
-    public function Pdf($purchase_order, $from_date, $to_date)
+    public function Pdf($purchase_order, $from_date = '', $to_date = '')
     {
+        $pdf_data = "";
+        $total_amount = 0;
+
         if (!empty($purchase_order)) {
-            $pdf_data = "";
-
-            // Variable to track grand total
-            $total_amount = 0;
-
+            $i = 1;
             foreach ($purchase_order as $order_data) {
-
-                // Calculate total
-                $total_amount = $total_amount + $order_data->pv_total;
+                $pv_total = (float)($order_data->pv_total ?? 0);
+                $total_amount += $pv_total;
 
                 // Fetch Vendor Name
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->pv_vendor_name]);
 
-                // Format Date
-                $new_date = date('d-m-Y', strtotime($order_data->pv_date));
+                $new_date = !empty($order_data->pv_date) ? date('d-M-Y', strtotime($order_data->pv_date)) : '';
+                $inv_ref  = htmlspecialchars((string)($order_data->pv_vendor_inv ?? ''), ENT_QUOTES, 'UTF-8');
+                $vend     = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
+                $po_ref   = htmlspecialchars((string)($order_data->po_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
 
-                // Start Row
-                $pdf_data .= "<tr>";
-
-                // 1. Date
-                $pdf_data .= "<td style='border-top: 2px solid'>{$new_date}</td>";
-
-                // 2. Vendor Invoice Ref (Using variable from original PDF logic)
-                $pdf_data .= "<td style='border-top: 2px solid'>{$order_data->pr_vendor_ref}</td>";
-
-                // 3. Vendor Name
-                $pdf_data .= "<td style='border-top: 2px solid'>{$vendor->cc_customer_name}</td>";
-
-                // 4. PO Ref
-                $pdf_data .= "<td style='border-top: 2px solid'>" . ($order_data->po_reffer_no ?? '') . "</td>";
-
-                // 5. Amount
-                $pdf_data .= "<td style='border-top: 2px solid; text-align:right;'>" . format_currency($order_data->pv_total) . "</td>";
-
-                $pdf_data .= "</tr>";
+                $pdf_data .= "<tr>
+                                <td width='50px' align='center'>{$i}</td>
+                                <td width='85px' align='center'>{$new_date}</td>
+                                <td width='120px' align='center'>{$inv_ref}</td>
+                                <td align='left'>{$vend}</td>
+                                <td width='110px' align='center'>{$po_ref}</td>
+                                <td width='110px' align='right'>" . format_currency($pv_total) . "</td>
+                            </tr>";
+                $i++;
             }
-
-            // Handle Date Display Range
-            if (empty($from_date) && empty($to_date)) {
-                $dates = "";
-            } else {
-                $dates = $from_date . " to " . $to_date;
-            }
-
-            $title = "SQR";
-
-            // mPDF Configuration
-            $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-            $fontDirs = $defaultConfig['fontDir'];
-
-            $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-            $fontData = $defaultFontConfig['fontdata'];
-
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'Letter-L',
-                'default_font_size' => 9,
-                'margin_left' => 5,
-                'margin_right' => 5,
-                'autoPageBreak' => true,
-                'fontDir' => array_merge($fontDirs, [
-                    __DIR__ . '/fonts'
-                ]),
-                'fontdata' => $fontData + [
-                    'bentonsans' => [
-                        'R' => 'OpenSans-Regular.ttf',
-                        'B' => 'OpenSans-Bold.ttf',
-                    ],
-                ],
-                'default_font' => 'bentonsans'
-            ]);
-
-            $mpdf->SetTitle('Purchase Voucher Report');
-
-            $html = '
-            <style>
-            th, td {
-                padding-top: 10px;
-                padding-bottom: 10px;
-                padding-left: 5px;
-                padding-right: 5px;
-                font-size: 12px;
-            }
-            p {
-                font-size: 12px;
-            }
-            </style>
-        
-            <table>
-                <tr>
-                    <td>
-                        <h3>Al Fuzail Engineering Services WLL</h3>
-                        <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-                        <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-                    </td>
-                </tr>
-            </table>
-        
-            <table width="100%" style="margin-top:10px;">
-                <tr width="100%">
-                    <td>Period : ' . $dates . '</td>
-                    <td align="right"><h2>Purchase Voucher Report</h2></td>
-                </tr>
-            </table>
-            
-            <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-                <thead>
-                    <tr>
-                        <th align="left">Date</th>
-                        <th align="left">Vendor Inv Ref</th> <!-- Updated Header -->
-                        <th align="left">Vendor</th>
-                        <th align="left">PO Ref</th>
-                        <th align="right">Amount</th>
-                    </tr>
-                </thead>
-                
-                <tbody>
-                    ' . $pdf_data . '
-                </tbody>
-
-                <tfoot>
-                    <tr>
-                        <td style="border-top: 2px solid; font-weight:bold;">Total</td>
-                        <td style="border-top: 2px solid;"></td>
-                        <td style="border-top: 2px solid;"></td>
-                        <td style="border-top: 2px solid;"></td>
-                        <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
-                    </tr>    
-                </tfoot>
-           
-            </table>
-            ';
-
-            $mpdf->WriteHTML($html);
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
         }
+
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='6' align='center'>No Data Found !!</td></tr>";
+        }
+
+        // Handle Date Display Range
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
+
+        $title = "Purchase_Voucher_Summary_Report";
+
+        // mPDF Configuration
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
+
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
+
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [
+                __DIR__ . '/fonts'
+            ]),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
+                ],
+            ],
+            'default_font' => 'bentonsans'
+        ]);
+
+        $mpdf->SetTitle('Purchase Voucher Summary Report');
+
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
+
+        $html = '
+        <style>
+        th, td {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            padding-left: 5px;
+            padding-right: 5px;
+            font-size: 12px;
+        }
+        p {
+            font-size: 12px;
+        }
+        </style>
+
+        <table>
+            <tr>
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:10px;">
+            <tr width="100%">
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Purchase Voucher Summary Report</h3></td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+            <thead>
+                <tr>
+                    <th align="center" width="50px" style="border-bottom: 2px solid;">Sl no</th>
+                    <th align="center" width="85px" style="border-bottom: 2px solid;">Date</th>
+                    <th align="center" width="120px" style="border-bottom: 2px solid;">Vendor Inv Ref</th>
+                    <th align="left" style="border-bottom: 2px solid;">Vendor</th>
+                    <th align="center" width="110px" style="border-bottom: 2px solid;">PO Ref</th>
+                    <th align="right" width="110px" style="border-bottom: 2px solid;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                ' . $pdf_data . '
+                <tr>
+                    <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                    <td style="border-top: 2px solid;" colspan="4"></td>
+                    <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
+                </tr>
+            </tbody>
+        </table>
+        ';
+
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
+        }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
     public function Excel($quotation_data)
