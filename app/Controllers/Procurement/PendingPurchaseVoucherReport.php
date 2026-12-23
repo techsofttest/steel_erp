@@ -371,7 +371,7 @@ class PendingPurchaseVoucherReport extends BaseController
 
         $data['products'] = $this->common_model->FetchAllOrder('crm_products', 'product_id', 'desc');
 
-        if (!empty($_POST['pdf'])) {
+        if (!empty($_POST['pdf']) || (isset($_GET['action']) && $_GET['action'] == "Print")) {
             $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates']);
         }
 
@@ -385,272 +385,183 @@ class PendingPurchaseVoucherReport extends BaseController
     }
 
 
-    public function Pdf($purchase_order, $from_date, $to_date)
+    public function Pdf($purchase_order, $from_date = '', $to_date = '')
     {
-
+        $pdf_data = "";
+        $total_amount = 0;
+        $total_received = 0;
+        $total_booked = 0;
+        $total_balance = 0;
 
         if (!empty($purchase_order)) {
-            $pdf_data = "";
-
-            $joins1 = array(
-
-                array(
-                    'table' => 'crm_products',
-                    'pk'    => 'product_id',
-                    'fk'    => 'pop_prod_desc',
-                ),
-
-            );
-
-            $total_amount = $total_recieved = $total_balance = $total_booked = 0;
+            $i = 1;
             foreach ($purchase_order as $order_data) {
-                $q = 1;
-                $border = "border-top: 2px solid";
-                // $product_details = $order_data->product_orders;
+                // Amount (sum of purchase_order_products pop_amount, matching view)
+                $po_total = 0;
+                if (!empty($order_data->purchase_order_products)) {
+                    foreach ($order_data->purchase_order_products as $prod) {
+                        $po_total += (float)($prod->pop_amount ?? 0);
+                    }
+                }
+                $total_amount += $po_total;
 
-                $total_amount = $total_amount + $order_data->po_amount;
-
-
-
+                // Recieved (sum of received_products rnp_amount, matching view)
                 $booked_note = 0;
-                foreach ($order_data->received_products as $notes) {
-                    $booked_note += $notes->rnp_amount;
-                    //   print_r($notes);
+                if (!empty($order_data->received_products)) {
+                    foreach ($order_data->received_products as $notes) {
+                        $booked_note += (float)($notes->rnp_amount ?? 0);
+                    }
                 }
-                $total_booked += $booked_note;
+                $total_received += $booked_note;
 
-
+                // Booked (sum of vouchers_booked pv_total, matching view)
                 $paid_voucher = 0;
-                foreach ($order_data->vouchers_booked as $voc) {
-                    $paid_voucher += $voc->pv_paid;
+                if (!empty($order_data->vouchers_booked)) {
+                    foreach ($order_data->vouchers_booked as $voc) {
+                        $paid_voucher += (float)($voc->pv_total ?? 0);
+                    }
                 }
-                $total_recieved += $paid_voucher ?? 0;
+                $total_booked += $paid_voucher;
 
-                // $total_recieved += $order_data->pv_paid;
-
-                $total_balance += $order_data->po_amount - $order_data->pv_paid;
+                // Balance (po_amount - received, matching view)
+                $row_balance = (float)($order_data->po_amount ?? 0) - $booked_note;
+                $total_balance += $row_balance;
 
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->po_vendor_name]);
 
+                $new_date = !empty($order_data->po_date) ? date('d-M-Y', strtotime($order_data->po_date)) : '';
+                $po_ref   = htmlspecialchars((string)($order_data->po_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $vend     = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
 
-
-                $new_date = date('d-m-Y', strtotime($order_data->po_date));
-
-                $pdf_data .= "<tr><td style='border-top: 2px solid'>{$new_date}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid'>{$order_data->po_reffer_no}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid'>{$vendor->cc_customer_name}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid;text-align:right;'>" . format_currency($order_data->po_amount) . "</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid;text-align:right;'>" . format_currency($booked_note) . "</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid;text-align:right;'>" . format_currency($paid_voucher ?? 0) . "</td>";
-
-
-                $pdf_data .= "<td style='border-top: 2px solid;text-align:right;'>" . (format_currency($order_data->po_amount - $paid_voucher)) . "</td>";
-
-
-                if ($q != 1) {
-
-                    $pdf_data .= "</tr>";
-                }
-                // foreach ($product_details as $prod_del) {
-
-
-                //     if ($q != 1) {
-
-                //         $pdf_data .= "<tr>";
-
-                //         $pdf_data .= "<tr><td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-                //         $pdf_data .= "<td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-                //     }
-
-
-
-
-                //     if ($q != 1) {
-                //         $pdf_data .= "</tr>";
-                //     }
-
-                //     $q++;
-                // }
-
-                if ($q == 1) {
-                    $pdf_data .= "</tr>";
-                }
-
-                // $pdf_data .="</tr>";
-
-
-
-
+                $pdf_data .= "<tr>
+                                <td width='50px' align='center'>{$i}</td>
+                                <td width='85px' align='center'>{$new_date}</td>
+                                <td width='120px' align='center'>{$po_ref}</td>
+                                <td align='left'>{$vend}</td>
+                                <td width='95px' align='right'>" . format_currency($po_total) . "</td>
+                                <td width='95px' align='right'>" . format_currency($booked_note) . "</td>
+                                <td width='95px' align='right'>" . format_currency($paid_voucher) . "</td>
+                                <td width='95px' align='right'>" . format_currency($row_balance) . "</td>
+                            </tr>";
+                $i++;
             }
+        }
 
-            if (empty($from_date) && empty($to_date)) {
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='8' align='center'>No Data Found !!</td></tr>";
+        }
 
-                $dates = "";
-            } else {
-                $dates = $from_date . " to " . $to_date;
-            }
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
 
+        $title = "Pending_Purchase_Voucher_Report";
 
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
 
-            $title = "SQR";
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
 
-            $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-            $fontDirs = $defaultConfig['fontDir'];
-
-            $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-            $fontData = $defaultFontConfig['fontdata'];
-
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'Letter-L', // Custom page size in millimeters
-                'default_font_size' => 9,
-                'margin_left' => 5,
-                'margin_right' => 5,
-                'autoPageBreak' => true,  // Enable automatic page breaks
-                'fontDir' => array_merge($fontDirs, [
-                    __DIR__ . '/fonts'
-                ]),
-                'fontdata' => $fontData + [
-                    'bentonsans' => [
-
-                        'R' => 'OpenSans-Regular.ttf',
-                        'B' => 'OpenSans-Bold.ttf',
-                    ],
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [
+                __DIR__ . '/fonts'
+            ]),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
                 ],
-                'default_font' => 'bentonsans'
+            ],
+            'default_font' => 'bentonsans'
+        ]);
 
-            ]);
+        $mpdf->SetTitle('Pending Purchase Voucher Report');
 
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
 
+        $html = '
+        <style>
+        th, td {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            padding-left: 5px;
+            padding-right: 5px;
+            font-size: 12px;
+        }
+        p {
+            font-size: 12px;
+        }
+        .dec_width {
+            width: 30%;
+        }
+        .disc_color {
+            color: red;
+        }
+        </style>
 
-            $mpdf->SetTitle('Pending Purchase Voucher Report'); // Set the title
-
-            $html = '
-        
-            <style>
-            th, td {
-                padding-top: 10px;
-                padding-bottom: 10px;
-                padding-left: 5px;
-                padding-right: 5px;
-                font-size: 12px;
-            }
-            p{
-                
-                font-size: 12px;
-
-            }
-            .dec_width
-            {
-                width:30%
-            }
-            .disc_color
-            {
-                color:red;
-            }
-            
-            </style>
-        
-            <table>
-            
+        <table>
             <tr>
-            
-            
-        
-            <td>
-        
-            <h3>Al Fuzail Engineering Services WLL</h3>
-            <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-            <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-            
-            
-            </td>
-            
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
             </tr>
-        
-            </table>
-        
-        
-        
-            <table width="100%" style="margin-top:10px;">
-            
-        
+        </table>
+
+        <table width="100%" style="margin-top:10px;">
             <tr width="100%">
-            <td>Period : ' . $dates . '</td>
-            <td align="right"><h2>Pending Purchase Voucher Report</h2></td>
-        
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Pending Purchase Voucher Report</h3></td>
             </tr>
-        
-            </table>
-            
-          
+        </table>
 
-           
-        
-            <table  width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-        
+        <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
             <tr>
-            
-            <th align="left">Date</th>
-        
-            <th align="left">Purchase Order Ref.</th>
-        
-            <th align="left">Vendor</th>
-        
-            <th align="right">Amount</th>
-
-            <th align="right">Recieved</th>
-
-            <th align="right">Booked</th>
-
-            <th align="right">Balance</th>
-        
-            
+                <th align="center" width="50px" style="border-bottom: 2px solid;">Sl no</th>
+                <th align="center" width="85px" style="border-bottom: 2px solid;">Date</th>
+                <th align="center" width="120px" style="border-bottom: 2px solid;">Purchase Order Ref.</th>
+                <th align="left" style="border-bottom: 2px solid;">Vendor</th>
+                <th align="right" width="95px" style="border-bottom: 2px solid;">Amount</th>
+                <th align="right" width="95px" style="border-bottom: 2px solid;">Recieved</th>
+                <th align="right" width="95px" style="border-bottom: 2px solid;">Booked</th>
+                <th align="right" width="95px" style="border-bottom: 2px solid;">Balance</th>
             </tr>
 
-               
             ' . $pdf_data . '
 
             <tr>
-                <td style="border-top: 2px solid;">Total</td>
-                <td style="border-top: 2px solid;"></td>
-                <td style="border-top: 2px solid;"></td>
-                <td style="border-top: 2px solid;text-align:right;">' . format_currency($total_amount) . '</td>
-                <td style="border-top: 2px solid;text-align:right;">' . format_currency($total_booked) . '</td>
-                <td style="border-top: 2px solid;text-align:right;">' . format_currency($total_recieved) . '</td>
-                <td style="border-top: 2px solid;text-align:right;">' . format_currency($total_balance) . '</td>
-                
-            </tr>    
-           
-            
-            </table>
+                <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                <td style="border-top: 2px solid;" colspan="3"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_amount) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_received) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_booked) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_balance) . '</td>
+            </tr>
+        </table>
+        ';
 
+        $mpdf->WriteHTML($html);
 
-        
-            ';
-
-            $footer = '';
-
-
-            $mpdf->WriteHTML($html);
-
-            // $mpdf->SetFooter($footer);
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
+        if (ob_get_length()) {
+            ob_clean();
         }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
 
