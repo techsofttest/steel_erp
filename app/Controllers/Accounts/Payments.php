@@ -2010,6 +2010,8 @@ class Payments extends BaseController
             'default_font_size' => 9,
             'margin_left' => 5,
             'margin_right' => 5,
+            'margin_bottom' => 60,
+            'margin_footer' => 40,
         ]);
 
 

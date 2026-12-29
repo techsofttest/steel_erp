@@ -50,7 +50,7 @@ class Reports extends BaseController
  
         $data['accounts'] = $this->common_model->FetchAllOrder('accounts_charts_of_accounts','ca_name','asc');
  
-        $data['banks'] = $this->common_model->FetchAllOrder('master_banks','bank_name','asc'); 
+        $data['banks'] = $this->common_model->FetchAllOrder('master_banks','bank_name','asc');  
 
 
         if(!empty($_GET))
@@ -159,28 +159,34 @@ class Reports extends BaseController
         $data['vouchers']=$this->report_model->FetchGLTransactions($start_date,$end_date,$account_head,$account_type,$account,$time_frame,$range_from,$range_to);
 
         if (!empty($data['vouchers'])) {
-            $jv_credit_totals = [];
+            $jv_totals = [];
             foreach ($data['vouchers'] as $vc) {
-                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher') {
                     $ref = $vc->reference;
-                    if (!isset($jv_credit_totals[$ref])) {
-                        $jv_credit_totals[$ref] = 0;
+                    if (!isset($jv_totals[$ref])) {
+                        $jv_totals[$ref] = ['credit' => 0, 'debit' => 0];
                     }
-                    $jv_credit_totals[$ref] += (float)$vc->credit_amount;
+                    if (!empty($vc->credit_amount)) {
+                        $jv_totals[$ref]['credit'] += (float)$vc->credit_amount;
+                    }
+                    if (!empty($vc->debit_amount)) {
+                        $jv_totals[$ref]['debit'] += (float)$vc->debit_amount;
+                    }
                 }
             }
 
             $consolidated_vouchers = [];
-            $jv_credit_added = [];
+            $jv_added = [];
             foreach ($data['vouchers'] as $vc) {
-                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher' && !empty($vc->credit_amount) && (float)$vc->credit_amount > 0) {
+                if (isset($vc->voucher_type) && $vc->voucher_type === 'Journal Voucher') {
                     $ref = $vc->reference;
-                    if (!isset($jv_credit_added[$ref])) {
+                    if (!isset($jv_added[$ref])) {
                         $merged_vc = clone $vc;
                         $merged_vc->account_name = 'Journal Entry';
-                        $merged_vc->credit_amount = $jv_credit_totals[$ref];
+                        $merged_vc->credit_amount = $jv_totals[$ref]['credit'] - $jv_totals[$ref]['debit'];
+                        $merged_vc->debit_amount = null;
                         $consolidated_vouchers[] = $merged_vc;
-                        $jv_credit_added[$ref] = true;
+                        $jv_added[$ref] = true;
                     }
                 } else {
                     $consolidated_vouchers[] = $vc;
@@ -213,7 +219,7 @@ class Reports extends BaseController
 
                         if($vc->credit_amount<1){ $vc->credit_amount = NULL; }
 
-                        $q=1;
+                        $q=1;        
 
                         $border="border-top: 2px solid";
                         

@@ -263,8 +263,8 @@
                                             <thead>
 
                                                 <tr>
-                                                    <th>Voucher Number</th>
                                                     <th>Date</th>
+                                                    <th>Voucher Number</th>
                                                     <th>Purchase Order</th>
                                                     <th class="text-end">Debit Amount</th>
                                                     <th class="text-end">Credit Amount</th>
@@ -344,9 +344,9 @@
 
                                                 <tr>
     
-                                                <td><?= $trn->reference; ?></td>
-    
                                                 <td><?php echo date('d M Y',strtotime($trn->transaction_date)); ?></td>
+    
+                                                <td><?= $trn->reference; ?></td>
     
                                                 <td><?= $purchase_order; ?></td>
     

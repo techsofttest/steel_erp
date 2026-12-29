@@ -254,13 +254,13 @@
 
                                                             <thead>
                                                                 <tr>
-                                                                    <th>Sl No</th>
-                                                                    <th>Date</th>
-                                                                    <th>Invoice No</th>
-                                                                    <th>LPO Ref</th>
-                                                                    <th>Amount</th>
-                                                                    <th>Payment</th>
-                                                                    <th>Tick</th>
+                                                                    <th width="5%">Sl No</th>
+                                                                    <th width="13%">Date</th>
+                                                                    <th width="16%">Invoice No</th>
+                                                                    <th width="33%">LPO Ref</th>
+                                                                    <th width="9%">Amount</th>
+                                                                    <th width="9%">Payment</th>
+                                                                    <th width="5%">Select</th>
                                                                 </tr>
                                                             </thead>
 
@@ -270,24 +270,6 @@
 
                                                             </tbody>
 
-
-
-                                                            <tr>
-                                                                <td>Total</td>
-
-                                                                <td class="invoice_total"></td>
-
-                                                                <td>Adjusted</td>
-
-                                                                <td class="invoice_adjusted"></td>
-
-                                                                <td>Balance</td>
-
-                                                                <td colspan="2" class="invoice_balance"></td>
-                                                            </tr>
-
-
-
                                                         </table>
 
                                                     </div>
@@ -296,18 +278,32 @@
 
                                                     <div class="col-lg-2">
 
-
-                                                        <button type="button" class="w-100" id="add_poadvance_btn">Advance</button>
-
-                                                        <button id="fifo_add" class="w-100" type="button">FIFO</button>
-
-                                                        <button class="w-100" type="submit">Save</button>
-
-
+                                                        <table class="table table-bordered table-sm mb-0">
+                                                            <tr>
+                                                                <th>Total</th>
+                                                                <td class="invoice_total text-end"></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <th>Adjusted</th>
+                                                                <td class="invoice_adjusted text-end"></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <th>Balance</th>
+                                                                <td class="invoice_balance text-end"></td>
+                                                            </tr>
+                                                        </table>
 
                                                     </div>
 
 
+                                                </div>
+
+                                                <div class="row mt-3">
+                                                    <div class="col-lg-12 d-flex justify-content-end gap-2">
+                                                        <button type="button" class="btn btn-sm btn-secondary" id="add_poadvance_btn">Advance</button>
+                                                        <button type="button" class="btn btn-sm btn-info" id="fifo_add">FIFO</button>
+                                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                                    </div>
                                                 </div>
 
 
@@ -632,7 +628,7 @@
 
 
 
-                                                                <td width="45%" class="p-0 select2-center">
+                                                                <td width="30%" class="p-0 select2-center">
 
                                                                     <select class="form-control debit_account debit_account_select2" name="p_debit_account[]">
 
@@ -643,7 +639,7 @@
 
                                                                 <td width="10%" class="p-0">
 
-                                                                    <input class="form-control debit_amount number_format" data-max="" type="text" name="inv_amount[]">
+                                                                    <input class="form-control debit_amount number_format text-end" data-max="" type="text" name="inv_amount[]">
 
                                                                 </td>
 
@@ -654,7 +650,7 @@
 
 
 
-                                                                <td width="20%" class="p-0">
+                                                                <td width="35%" class="p-0">
 
                                                                     <input class="form-control credit_narration" type="text" name="narration[]" />
 

@@ -3184,17 +3184,9 @@ class Receipts extends BaseController
         'default_font_size' => 9, 
         'margin_left' => 5, 
         'margin_right' => 5,
-        'fontDir' => array_merge($fontDirs, [
-            __DIR__ . '/fonts'
-        ]),
-        'fontdata' => $fontData + [
-            'bentonsans' => [
-                'R' => 'FreeSerif.ttf',
-                'B' => 'FreeSerifBold.ttf',
-            ],
-        ],
-        'default_font' => 'bentonsans'
-        
+        'margin_top' => 2,
+        'margin_bottom' => 60,
+        'margin_footer' => 40,
     ]);
 
 
@@ -3202,20 +3194,19 @@ class Receipts extends BaseController
     $html ='
     
     <style>
-    table
-    {
-    font-family:"font-family: "freeserif";" !important;
-    }
-
-    th, td {
-        padding-top: 5px;
-        padding-bottom: 5px;
-        padding-left: 5px;
-        padding-right: 5px;
+    td {
+        padding-top: 4px;
+        padding-bottom: 4px;
+        padding-left: 4px;
+        padding-right: 4px;
+        font-size:12px;
       }
     p {
         font-size:11px;
         margin-bottom: 13px;
+    }
+    table.border-bottom td {
+        border-bottom:1px solid !important;
     }
     </style>
 
@@ -3226,8 +3217,10 @@ class Receipts extends BaseController
     <td>
 
     <h2 style="margin-bottom: 10px;">Al Fuzail Engineering Services WLL</h2>
-    <p>Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p>
-    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+    <span style="font-size:4px;">&nbsp;</span>
+    <p style="font-size:11px;">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p>
+    <span style="font-size:4px;">&nbsp;</span>
+    <p style="font-size:11px;">Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
     
     
     </td>
@@ -3243,14 +3236,14 @@ class Receipts extends BaseController
 
     <tr width="100%">
     
-    <td align="right"><h3>Receipt Voucher</h3></td>
+    <td align="right"><h2>Receipt Voucher</h2></td>
 
     </tr>
 
     </table>
 
 
-    <table  width="100%" style="margin-top:2px;border-top:3px solid;border-bottom:3px solid;overflow:wrap">
+    <table  width="100%" style="margin-top:1px;border-top:1px solid;border-bottom:1px solid;overflow:wrap">
 
 
     <tr width="100%">
@@ -3417,46 +3410,6 @@ class Receipts extends BaseController
 
     
 
-    <tr>
-    
-    <td >
-    
-    Division No : 
-    
-    </td>
-
-    <td>
-    
-    Al Fuzail
-    
-    </td>
-
-
-    <td></td>
-    <td></td>
-    
-        
-    <td align="left">
-    
-    Collected By : 
-    
-    </td>
-
-    
-    <td>
-    
-    '.$receipt->col_name.'
-
-    </td>
-    
-    </tr>
-
-   
-
-  
-
-
-    
     </table>
 
 
@@ -3467,61 +3420,22 @@ class Receipts extends BaseController
 
     <tr style="border-bottom:2px solid;border-top:2px solid;">
     
-    <td align="center" style="border-bottom:2px solid;">Credit Account</td>
+    <td align="center" width="34%" style="border-bottom:2px solid;">Credit Account</td>
 
-    <td align="center" style="border-bottom:2px solid;">Reference</td>
+    <td align="center" width="16%" style="border-bottom:2px solid;">Reference</td>
 
-    <td align="center" style="border-bottom:2px solid;">Invoice Date</td>
+    <td align="center" width="13%" style="border-bottom:2px solid;">Invoice Date</td>
 
-    <td align="right" style="border-bottom:2px solid;">Invoice Amount</td>
+    <td align="right" width="12%" style="border-bottom:2px solid;">Invoice Amount</td>
 
-    <td align="center" style="border-bottom:2px solid;">Due Date</td>
+    <td align="center" width="12%" style="border-bottom:2px solid;">Due Date</td>
 
-    <td align="right" style="border-bottom:2px solid;">Payment</td>
+    <td align="right" width="13%" style="border-bottom:2px solid;">Payment</td>
 
     </tr>
 
 
    '.$invoice_sec.'
-
-
-    <tr style="padding-top:20px;">
-    
-   
-    <td align="left">Reallocation</td>
-
-    <td align="center"></td>
-
-    <td align="center"></td>
-
-    <td align="right"></td>
-
-    <td align="center"></td>
-
-    <td align="right">0.00</td>
-
-    
-    </tr>
-
-
-
-     <tr style="padding-top:20px;">
-    
-   
-    <td align="left">Discount</td>
-
-    <td align="center"></td>
-
-    <td align="center"></td>
-
-    <td align="right"></td>
-
-    <td align="center"></td>
-
-    <td align="right">0.00</td>
-
-    
-    </tr>
 
 
     

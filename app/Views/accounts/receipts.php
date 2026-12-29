@@ -376,7 +376,7 @@
                                                             </td>
 
 
-                                                            <td width="45%" class="select2_parent p-0">
+                                                            <td width="30%" class="select2_parent p-0">
 
                                                                 <select class="form-control credit_account credit_account_select2 text-start" name="r_credit_account[]" data-max="">
 
@@ -386,7 +386,7 @@
 
                                                             <td width="10%" class="p-0">
 
-                                                                <input title="Only numbers, commas, and dots allowed" class="number_format form-control credit_amount p-0" autocomplete="off" type="text" name="inv_amount[]" value="">
+                                                                <input title="Only numbers, commas, and dots allowed" class="number_format form-control credit_amount p-0 text-end" autocomplete="off" type="text" name="inv_amount[]" value="">
 
                                                             </td>
 
@@ -396,7 +396,7 @@
                                                             </td>
 
 
-                                                            <td class="p-0  text-center">
+                                                            <td width="45%" class="p-0  text-center">
 
                                                             <input class="form-control credit_narration p-0" type="text" name="narration[]" />
 
@@ -567,11 +567,10 @@
                                                                     <th>Sl</th>
                                                                     <th width="13%">Date</th>
                                                                     <th width="16%">Invoice No</th>
-                                                                    <th width="25%">LPO Ref</th>
-                                                                    <th width="13%">Amount</th>
-                                                                    <th width="13%">Receipt</th>
-                                                                  
-                                                                    <th width="5%">Tick</th>
+                                                                    <th width="33%">LPO Ref</th>
+                                                                    <th width="9%">Amount</th>
+                                                                    <th width="9%">Receipt</th>
+                                                                    <th width="5%">Select</th>
                                                                 </tr>
                                                             </thead>
 
@@ -587,25 +586,6 @@
 
                                                             </tbody>
 
-
-
-                                                            <tr class="no-border no-border-td">
-
-                                                                <td class="px-0" colspan="2">Total</td>
-
-                                                                <td class="invoice_total text-end"></td>
-
-                                                                <td>Adjusted</td>
-
-                                                                <td class="invoice_adjusted text-end"></td>
-
-
-                                                                <td>Balance</td>
-
-                                                                <td class="invoice_balance text-end"></td>
-
-                                                            </tr>
-
                                                         </table>
 
 
@@ -616,18 +596,32 @@
 
                                                     <div class="col-lg-2">
 
-
-                                                        <button type="button" class="w-50" id="add_so_advance_btn">Advance</button>
-
-                                                        <button class="w-50" id="fifo_add" type="button">FIFO</button>
-
-                                                        <button class="w-50" type="submit">Save</button>
-
-
+                                                        <table class="table table-bordered table-sm mb-0">
+                                                            <tr>
+                                                                <th>Total</th>
+                                                                <td class="invoice_total text-end"></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <th>Adjusted</th>
+                                                                <td class="invoice_adjusted text-end"></td>
+                                                            </tr>
+                                                            <tr>
+                                                                <th>Balance</th>
+                                                                <td class="invoice_balance text-end"></td>
+                                                            </tr>
+                                                        </table>
 
                                                     </div>
 
 
+                                                </div>
+
+                                                <div class="row mt-3">
+                                                    <div class="col-lg-12 d-flex justify-content-end gap-2">
+                                                        <button type="button" class="btn btn-sm btn-secondary" id="add_so_advance_btn">Advance</button>
+                                                        <button type="button" class="btn btn-sm btn-info" id="fifo_add">FIFO</button>
+                                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                                    </div>
                                                 </div>
 
 
@@ -1347,7 +1341,7 @@
                                                                     </td>
 
 
-                                                                    <td class="credit_account_edit_parent">
+                                                                    <td width="30%" class="credit_account_edit_parent">
 
                                                                         <select class="form-control credit_account_edit" name="r_credit_account[]" data-max="">
 
@@ -1358,7 +1352,7 @@
 
                                                                     <td>
 
-                                                                        <input class="form-control credit_amount_edit" type="number" name="inv_amount[]">
+                                                                        <input class="form-control credit_amount_edit text-end" type="number" name="inv_amount[]">
 
                                                                     </td>
 
@@ -1367,7 +1361,7 @@
                                                                         <a class="btn btn-primary add_invoices_edit" href="javascript:void(0);">Click</a>
                                                                     </td>
 
-                                                                    <td>
+                                                                    <td width="45%">
 
                                                                         <input class="form-control credit_narration_edit" type="text" name="narration[]" />
 
