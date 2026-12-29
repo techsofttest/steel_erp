@@ -302,7 +302,7 @@ class LPO_MRNReport extends BaseController
         $data['chart_acc'] = $this->common_model->FetchAllOrder('accounts_charts_of_accounts', 'ca_name', 'asc');
         $data['products'] = $this->common_model->FetchAllOrder('crm_products', 'product_id', 'desc');
 
-        if (!empty($_POST['pdf'])) {
+        if (!empty($_POST['pdf']) || (isset($_GET['action']) && $_GET['action'] == "Print")) {
             $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates']);
         }
         if (!empty($_POST['excel'])) {
@@ -349,226 +349,192 @@ class LPO_MRNReport extends BaseController
 
 
 
-    public function Pdf($purchase_order, $from_date, $to_date)
+    public function Pdf($purchase_order, $from_date = '', $to_date = '')
     {
+        $total_po_main_amount = 0;
+        $total_mr_amount = 0;
+        $total_po_amount_product_received = 0;
+        $total_difference = 0;
+
+        $pdf_rows = "";
+        $sl_no = 1;
+
         if (!empty($purchase_order)) {
-
-            // 1. Initialize Totals
-            $total_po_main_amount = 0;
-            $total_mr_amount = 0;
-            $total_po_amount_product_received = 0;
-            $total_difference = 0;
-
-            $pdf_rows = "";
-            $sl_no = 1;
-
-            // Define the border style from your original code
-            $border_style = "border-top: 2px solid";
+            $border_style = "border-top: 1px solid #d0d0d0;";
 
             foreach ($purchase_order as $order_data) {
-
-                // Get Vendor Name
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->po_vendor_name]);
-                $vendor_name = $vendor ? $vendor->cc_customer_name : '';
-                $po_date = date('d-m-Y', strtotime($order_data->po_date));
+                $vendor_name = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
+                $po_date = !empty($order_data->po_date) ? date('d-M-Y', strtotime($order_data->po_date)) : '';
+                $po_ref = htmlspecialchars((string)($order_data->po_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $po_main_amount = (float)($order_data->po_amount ?? 0);
 
-                // Accumulate Main PO Amount
-                $total_po_main_amount += $order_data->po_amount;
+                $total_po_main_amount += $po_main_amount;
 
-                $product_details = $order_data->product_orders;
-
+                $product_details = $order_data->product_orders ?? [];
                 if (empty($product_details)) {
-                    $product_details = [new stdClass()];
+                    $product_details = [new \stdClass()];
                 }
 
                 $row_count = 0;
-
                 foreach ($product_details as $prod_del) {
                     $row_count++;
-
-                    // Determine Logic: Is this the first row of the PO?
                     $is_first = ($row_count == 1);
+                    $current_border = ($is_first && $sl_no > 1) ? $border_style : "";
 
-                    // Set Border: Only the first row of a PO gets the top border
-                    $current_border = $is_first ? $border_style : "";
+                    $so_ref     = htmlspecialchars((string)($prod_del->so_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                    $prod_name  = htmlspecialchars((string)($prod_del->product_details ?? ''), ENT_QUOTES, 'UTF-8');
+                    $qty_display = isset($prod_del->pop_qty) ? htmlspecialchars((string)$prod_del->pop_qty, ENT_QUOTES, 'UTF-8') : '';
+                    $rate       = (float)($prod_del->pop_rate ?? 0);
+                    $disc       = (float)($prod_del->pop_discount ?? 0);
+                    $pop_amount = (float)($prod_del->pop_amount ?? 0);
+                    $rnp_amount = (float)($prod_del->rnp_amount ?? 0);
+                    $diff       = $pop_amount - $rnp_amount;
 
-                    // Prepare Variables
-                    $so_ref = isset($prod_del->so_reffer_no) ? $prod_del->so_reffer_no : '';
-                    $prod_name = isset($prod_del->product_details) ? $prod_del->product_details : '';
-                    $qty = isset($prod_del->pop_qty) ? $prod_del->pop_qty : 0;
-                    $rate = isset($prod_del->pop_rate) ? $prod_del->pop_rate : 0;
-                    $disc = isset($prod_del->pop_discount) ? $prod_del->pop_discount : 0;
-
-                    $pop_amount = isset($prod_del->pop_amount) ? $prod_del->pop_amount : 0;
-                    $rnp_amount = isset($prod_del->rnp_amount) ? $prod_del->rnp_amount : 0;
-
-                    // Calculate Difference (Product Amount - MRN Amount)
-                    $diff = $pop_amount - $rnp_amount;
-
-                    // Accumulate Totals
                     $total_mr_amount += $pop_amount;
                     $total_po_amount_product_received += $rnp_amount;
                     $total_difference += $diff;
 
                     $pdf_rows .= '<tr>';
-
-                    // 1. Sl No
-                    $pdf_rows .= '<td style="' . $current_border . '">' . ($is_first ? $sl_no : '') . '</td>';
-
-                    // 2. Date
-                    $pdf_rows .= '<td style="' . $current_border . '">' . ($is_first ? $po_date : '') . '</td>';
-
-                    // 3. PO Ref
-                    $pdf_rows .= '<td style="' . $current_border . '">' . ($is_first ? $order_data->po_reffer_no : '') . '</td>';
-
-                    // 4. Vendor
-                    $pdf_rows .= '<td style="' . $current_border . '">' . ($is_first ? $vendor_name : '') . '</td>';
-
-                    // 5. SO Ref
-                    $pdf_rows .= '<td style="' . $current_border . '">' . $so_ref . '</td>';
-
-                    // 6. Amount PO (Align Right)
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . ($is_first ? format_currency($order_data->po_amount) : '') . '</td>';
-
-                    // 7. Product
-                    $pdf_rows .= '<td style="' . $current_border . '">' . $prod_name . '</td>';
-
-                    // 8. Quantity
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($qty) . '</td>';
-
-                    // 9. Rate
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($rate) . '</td>';
-
-                    // 10. Discount
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($disc) . '</td>';
-
-                    // 11. Amount (Product)
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($pop_amount) . '</td>';
-
-                    // 12. Amount (MRN)
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($rnp_amount) . '</td>';
-
-                    // 13. Difference
-                    $pdf_rows .= '<td style="text-align:right; ' . $current_border . '">' . format_currency($diff) . '</td>';
-
+                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . ($is_first ? $sl_no : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . ($is_first ? $po_date : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . ($is_first ? $po_ref : '') . '</td>';
+                    $pdf_rows .= '<td align="left" style="' . $current_border . '">' . ($is_first ? $vendor_name : '') . '</td>';
+                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . $so_ref . '</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . ($is_first ? format_currency($po_main_amount) : '') . '</td>';
+                    $pdf_rows .= '<td align="left" style="' . $current_border . '">' . $prod_name . '</td>';
+                    $pdf_rows .= '<td align="center" style="' . $current_border . '">' . $qty_display . '</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($rate) . '</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($disc) . '%</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($pop_amount) . '</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($rnp_amount) . '</td>';
+                    $pdf_rows .= '<td align="right" style="' . $current_border . '">' . format_currency($diff) . '</td>';
                     $pdf_rows .= '</tr>';
                 }
+
                 $sl_no++;
             }
+        }
 
-            if (empty($from_date) && empty($to_date)) {
-                $dates = "";
-            } else {
-                $dates = $from_date . " to " . $to_date;
-            }
+        if ($pdf_rows === "") {
+            $pdf_rows = '<tr><td colspan="13" align="center">No Data Found !!</td></tr>';
+        }
 
-            $title = "SQR"; // Kept original title variable
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
 
-            $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-            $fontDirs = $defaultConfig['fontDir'];
-            $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-            $fontData = $defaultFontConfig['fontdata'];
+        $title = "LPO_MRN_Report";
 
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'Letter-L',
-                'default_font_size' => 9, // Kept original font size
-                'margin_left' => 5,
-                'margin_right' => 5,
-                'autoPageBreak' => true,
-                'fontDir' => array_merge($fontDirs, [__DIR__ . '/fonts']),
-                'fontdata' => $fontData + [
-                    'bentonsans' => [
-                        'R' => 'OpenSans-Regular.ttf',
-                        'B' => 'OpenSans-Bold.ttf',
-                    ],
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
+
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 8,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [__DIR__ . '/fonts']),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
                 ],
-                'default_font' => 'bentonsans'
-            ]);
+            ],
+            'default_font' => 'bentonsans'
+        ]);
 
-            $mpdf->SetTitle('Purchase Order to Material Received Note Report');
+        $mpdf->SetTitle('Purchase Order to Material Received Note Report');
 
-            // Restored Original CSS and Header Structure
-            $html = '
-    
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
+
+        $html = '
         <style>
         th, td {
-            padding-top: 10px;
-            padding-bottom: 10px;
-            padding-left: 5px;
-            padding-right: 5px;
-            font-size: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            padding-left: 4px;
+            padding-right: 4px;
+            font-size: 10px;
+            vertical-align: top;
         }
-        p{
+        p {
             font-size: 12px;
         }
         .dec_width {
-            width:30%
+            width: 30%;
         }
         .disc_color {
-            color:red;
+            color: red;
         }
         </style>
-    
+
         <table>
-        <tr>
-            <td>
-                <h3>Al Fuzail Engineering Services WLL</h3>
-                <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-                <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-            </td>
-        </tr>
+            <tr>
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
+            </tr>
         </table>
 
         <table width="100%" style="margin-top:10px;">
             <tr width="100%">
-                <td>Period : ' . $dates . '</td>
-                <td align="right"><h2>Purchase Order to Material Recieved Note Report</h2></td>
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Purchase Order to Material Received Note Report</h3></td>
             </tr>
         </table>
-        
+
         <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-        
-        <tr>
-            <th align="center">Sl No</th>
-            <th align="center">Date</th>
-            <th align="center">PO Ref</th>
-            <th align="left">Vendor</th>
-            <th align="center">SO Ref</th>
-            <th align="right">Amt (PO)</th>
-            <th align="left">Product</th>
-            <th align="right">Qty</th>
-            <th align="right">Rate</th>
-            <th align="right">Disc</th>
-            <th align="right">Amt (Prod)</th>
-            <th align="right">Amt (MRN)</th>
-            <th align="right">Diff</th>
-        </tr>
+            <tr>
+                <th align="center" width="35px" style="border-bottom: 2px solid;">Sl No</th>
+                <th align="center" width="65px" style="border-bottom: 2px solid;">Date</th>
+                <th align="center" width="80px" style="border-bottom: 2px solid;">PO Ref</th>
+                <th align="left" width="120px" style="border-bottom: 2px solid;">Vendor</th>
+                <th align="center" width="75px" style="border-bottom: 2px solid;">SO Ref</th>
+                <th align="right" width="75px" style="border-bottom: 2px solid;">Amt (PO)</th>
+                <th align="left" width="190px" style="border-bottom: 2px solid;">Product</th>
+                <th align="center" width="50px" style="border-bottom: 2px solid;">Qty</th>
+                <th align="right" width="65px" style="border-bottom: 2px solid;">Rate</th>
+                <th align="right" width="55px" style="border-bottom: 2px solid;">Disc</th>
+                <th align="right" width="75px" style="border-bottom: 2px solid;">Amt (Prod)</th>
+                <th align="right" width="75px" style="border-bottom: 2px solid;">Amt (MRN)</th>
+                <th align="right" width="70px" style="border-bottom: 2px solid;">Diff</th>
+            </tr>
 
-        ' . $pdf_rows . '
+            ' . $pdf_rows . '
 
-        <tr>
-            <td style="border-top: 2px solid;">Total</td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid; text-align:right;">' .  format_currency($total_po_main_amount) . '</td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid;"></td>
-            <td style="border-top: 2px solid; text-align:right;">' . format_currency($total_mr_amount) . '</td>
-            <td style="border-top: 2px solid; text-align:right;">' . format_currency($total_po_amount_product_received) . '</td>
-            <td style="border-top: 2px solid; text-align:right;">' . format_currency($total_difference) . '</td>
-        </tr>    
-       
+            <tr>
+                <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                <td style="border-top: 2px solid;" colspan="4"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_po_main_amount) . '</td>
+                <td style="border-top: 2px solid;" colspan="4"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_mr_amount) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_po_amount_product_received) . '</td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($total_difference) . '</td>
+            </tr>
         </table>
         ';
 
-            $mpdf->WriteHTML($html);
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
         }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
     public function Excel($quotation_data)

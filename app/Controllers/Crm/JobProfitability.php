@@ -284,438 +284,424 @@ class JobProfitability extends BaseController
 
 
     
-    public function Pdf($sales_orders,$from_date,$to_date)
-    {   
-        
-        if(!empty($sales_orders)){
-
-            $title = "JobProfitability";
-
-            
-
-            $expenses1 = 0;
-            $expenses2 = 0;
-            $expenses3 = 0;
-            $expenses4 = 0;
-            $expenses5 = 0;
-
-            $gross_profit1 = 0;
-            $gross_profit2 = 0;
-            $gross_profit3 = 0;
-            $gross_profit4 = 0;
-            $gross_profit5 = 0;
-
-            $percentage1 = 0;
-            $percentage2 = 0;
-            $percentage3 = 0;
-            $percentage4 = 0;
-            $percentage5 = 0;
-
-            $revenue =0 ;
-            
-            
-            $pdf_data ="";
-            foreach($sales_orders as $sale_data){
-                $new_date = date('d-M-Y',strtotime($sale_data->so_date));
-               
-                $pdf_data .="<tr>
-                                <td style='' width='40px'>{$new_date}</td>
-                                <td style='' width='100px'>{$sale_data->so_reffer_no}</td>\
-                                <td style='' width='100px'>{$sale_data->cc_customer_name}</td>
-                                <td colspan='1' align='left' class='p-0' style=''>
-                                    <table>";
-                                    
-                                    if(!empty($sale_data->purchase_vouchers)){
-                                                                
-                                        foreach ($sale_data->purchase_vouchers as $pur_vouch) {
-                                            $pdf_data .="<tr><td  width='100px'>{$pur_vouch->pv_reffer_id}</td></tr>";
-                                        }
-                                    
-                                    }
-
-                                    if(!empty($sale_data->purchase_return_prod)){
-
-                                        foreach($sale_data->purchase_return_prod as $pv_prod){
-                                            
-                                            $pdf_data .="<tr><td  width='100px'>{$pv_prod->pr_reffer_id}</td></tr>";
-                                        }
-                                    }
-
-                                    $pdf_data .="</table>
-
-                                
-                                </td>
-
-                                <td style='' width='100px'>{$sale_data->so_lpo}</td>
-
-                                <td style='' width='100px'>{$sale_data->se_name}</td>
-
-                                <td style='' width='100px' align='right'> " . (is_numeric($sale_data->so_amount_total) ? format_currency($sale_data->so_amount_total) : 'N/A') . "</td>";
-                               
-
-                                $revenue = $sale_data->so_amount_total + $revenue;
-
-                                $pdf_data .="<td colspan='3' align='left' class='p-0' style=''>
-                                     
-                                    <table>";
-                                    
-                                    if(!empty($sale_data->purchase_vouchers)){
-                                                                
-                                        foreach ($sale_data->purchase_vouchers as $pur_vouch) { 
-
-                                            $expenses1  = $pur_vouch->pvp_amount + $expenses1;
-                                                                    
-                                            $gross_profit =  $sale_data->so_amount_total - $pur_vouch->pvp_amount; 
-                                             
-                                            $pdf_data .= "<tr>
-                                                            
-                                                            <td width='100px' align='right'>" . (is_numeric($pur_vouch->pvp_amount) ? format_currency($pur_vouch->pvp_amount) : 'N/A') . "</td>
-                                                            <td width='100px' align='right'>" . (is_numeric($gross_profit) ? format_currency($gross_profit) : 'N/A') . "</td>";
-                                                            
-                                                            $gross_profit1 =  $gross_profit +   $gross_profit1; 
-
-                                                            $percentage = $gross_profit * 100;
-
-                                                            $percentage1 =  $percentage +  $percentage1;
-
-                                                            $pdf_data .= "<td width='100px' align='right'>" . (is_numeric($percentage) ? format_currency($percentage) : 'N/A') . "</td>";
-
-                                            
-                                            $pdf_data .= "</tr>";
-                                        }
-                                    }
-
-
-
-                                    if(!empty($sale_data->purchase_return_prod)){
-                                                                
-                                        foreach ($sale_data->purchase_return_prod as $pv_prod) { 
-
-                                            $expenses2  = $pv_prod->prp_rate + $expenses2;
-                                                                    
-                                            $gross_profit =  $sale_data->so_amount_total - $pv_prod->prp_rate;
-                                                                            
-                                            $gross_profit2 =  $gross_profit +   $gross_profit2; 
-                                                                            
-                                             
-                                            $pdf_data .= "<tr>
-                                                            
-                                                            <td width='100px' align='right'>" . (is_numeric($pv_prod->prp_rate) ? format_currency($pv_prod->prp_rate) : 'N/A') . "</td>
-                                                            <td width='100px' align='right'>" . (is_numeric($gross_profit) ? format_currency($gross_profit) : 'N/A') . "</td>";
-                                                            
-                                                            $percentage = $gross_profit * 100;
-                                                                          
-                                                            $percentage2 =  $percentage +  $percentage2;
-
-
-                                                            $pdf_data .= "<td width='100px' align='right'>" . (is_numeric($percentage) ? format_currency($percentage) : 'N/A') . "</td>";
-
-                                            
-                                            $pdf_data .= "</tr>";
-                                        }
-                                    }
-
-
-
-                                    if(!empty($sale_data->petty_cash)){
-                                                                
-                                        foreach ($sale_data->petty_cash as $p_cash) { 
-
-                                            $expenses3  = $p_cash->pci_amount + $expenses3;
-
-                                            $gross_profit =  $sale_data->so_amount_total - $p_cash->pci_amount; 
-
-                                            $gross_profit3 =  $gross_profit +   $gross_profit3;
-                                                                            
-                                             
-                                            $pdf_data .= "<tr>
-                                                            
-                                                            <td width='100px' align='right'>" . (is_numeric($p_cash->pci_amount) ? format_currency($p_cash->pci_amount) : 'N/A') . "</td>
-                                                            <td width='100px' align='right'>" . (is_numeric($gross_profit) ? format_currency($gross_profit) : 'N/A') . "</td>";
-                                                            
-                                                            $percentage = $gross_profit * 100;
-
-                                                            $percentage3 =  $percentage + $percentage3;
-
-
-                                                            $pdf_data .= "<td width='100px' align='right'>" . (is_numeric($percentage) ? format_currency($percentage) : 'N/A') . "</td>";
-
-                                            
-                                            $pdf_data .= "</tr>";
-                                        }
-                                    }
-
-
-                                    if(!empty($sale_data->journal_voucher)){
-                                                                
-                                        foreach ($sale_data->journal_voucher as $jour_vouch) { 
-
-                                          
-                                            $pdf_data .= "<tr>";
-                                                           
-                                                            
-
-                                                            if(!empty($jour_vouch->ji_debit)){
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($jour_vouch->ji_debit) ? format_currency($jour_vouch->ji_debit) : 'N/A') . "</td>";
-
-                                                                $expenses4  = $jour_vouch->ji_debit + $expenses4;
-                                                                          
-                                                                $gross_profit =  $sale_data->so_amount_total - $jour_vouch->ji_debit;
-                                                                
-                                                                $gross_profit4 =  $gross_profit +   $gross_profit4;
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($gross_profit) ? format_currency($gross_profit) : 'N/A') . "</td>";
-
-                                                                $percentage = $gross_profit * 100;
-
-                                                                $percentage4 =  $percentage +  $percentage4;
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($percentage) ? format_currency($percentage) : 'N/A') . "</td>";
-
-                                                            }
-
-                                                            elseif($jour_vouch->ji_credit){
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($jour_vouch->ji_credit) ? format_currency($jour_vouch->ji_credit) : 'N/A') . "</td>";
-                                                                
-                                                                $expenses5  = $jour_vouch->ji_credit + $expenses5;
-
-                                                                $gross_profit =  $sale_data->so_amount_total - $jour_vouch->ji_credit;
-
-                                                                $gross_profit5 =  $gross_profit +   $gross_profit5;
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($gross_profit) ? format_currency($gross_profit) : 'N/A') . "</td>";
-                                                                
-                                                                $percentage5 = $gross_profit * 100; 
-
-                                                                $percentage5 =  $percentage +  $percentage5;
-
-                                                                $pdf_data .="<td width='100px' align='right'>" . (is_numeric($percentage) ? format_currency($percentage) : 'N/A') . "</td>";
-
-                                                            }
-
-                                                           
-
-                                            
-                                            $pdf_data .= "</tr>";
-                                        }
-                                    }
-
-                                    $expenses =  $expenses1 + $expenses2 + $expenses3 + $expenses4 + $expenses5;
-
-                                    $total_gross_profit = $gross_profit1 +  $gross_profit2 +  $gross_profit3 + $gross_profit4 +  $gross_profit5;
-                                    
-                                    $total_percentage =  $percentage1 + $percentage2 + $percentage3 + $percentage4 + $percentage5;
-
-                                    
-                                    $pdf_data .="</table>
-                                
-                                </td>
-
-                                ";
-
-                               
-                               
-                              
-                          
-
-
-                $pdf_data .="</tr>";
-
+    public function Pdf($sales_orders, $from_date = '', $to_date = '')
+    {
+        $title = "JobProfitability";
+
+        $revenue = 0;
+        $cash_invoices = 0;
+        $credit_invoices = 0;
+        $sales_returns = 0;
+        $expenses_total = 0;
+        $final_gross = 0;
+        $final_percentage1 = 0;
+
+        $pdf_data = "";
+
+        if (!empty($sales_orders)) {
+            foreach ($sales_orders as $sales_order) {
+                $new_date = !empty($sales_order->so_date) ? date('d-M-Y', strtotime($sales_order->so_date)) : '';
+
+                $cash_count = !empty($sales_order->cash_invoice) ? count($sales_order->cash_invoice) : 0;
+                $credit_count = !empty($sales_order->credit_invoice) ? count($sales_order->credit_invoice) : 0;
+                $sales_return_count = !empty($sales_order->sales_return) ? count($sales_order->sales_return) : 0;
+                $total_ref_count = $cash_count + $credit_count + $sales_return_count;
+
+                // Group purchase vouchers by vendor (matching view)
+                $vendor_names = [];
+                $printedPV = [];
+                $groupedPV = [];
+                $pvTotals = [];
+                $expenses1 = 0;
+
+                if (!empty($sales_order->purchase_vouchers)) {
+                    foreach ($sales_order->purchase_vouchers as $pv) {
+                        if (!empty($pv->pvp_reffer_id)) {
+                            if (!isset($pvTotals[$pv->pvp_reffer_id])) {
+                                $pvTotals[$pv->pvp_reffer_id] = 0;
+                            }
+                            $pvTotals[$pv->pvp_reffer_id] += (float)$pv->pvp_amount;
+                            $expenses1 += (float)$pv->pvp_amount;
+                        }
+
+                        if (!empty($pv->pv_reffer_id) && !in_array($pv->pv_reffer_id, $printedPV)) {
+                            $groupedPV[$pv->cc_customer_name ?? ''][] = $pv;
+                            $printedPV[] = $pv->pv_reffer_id;
+                        }
+                    }
+
+                    foreach ($groupedPV as $vendorPVs) {
+                        foreach ($vendorPVs as $pv) {
+                            $vendor_names[] = $pv->cc_customer_name ?? '';
+                        }
+                    }
+                }
+
+                // Purchase return vendors & totals
+                $printedPR = [];
+                $vendor_names_pr = [];
+                $pRTotals = [];
+                $expenses2 = 0;
+
+                if (!empty($sales_order->purchase_return_prod)) {
+                    foreach ($sales_order->purchase_return_prod as $prd) {
+                        if (!isset($pRTotals[$prd->prp_purchase_return_id])) {
+                            $pRTotals[$prd->prp_purchase_return_id] = 0;
+                        }
+                        $pRTotals[$prd->prp_purchase_return_id] += (float)$prd->prp_amount;
+                        $expenses2 += (float)$prd->prp_amount;
+
+                        if (!empty($prd->pr_reffer_id) && !in_array($prd->pr_reffer_id, $printedPR)) {
+                            $vendor_names_pr[] = $prd->cc_customer_name ?? '';
+                            $printedPR[] = $prd->pr_reffer_id;
+                        }
+                    }
+                    $vendor_names_pr = array_unique($vendor_names_pr);
+                }
+
+                // Check if cash/credit invoice ref exists
+                $show_row = true;
+                if (!empty($sales_order->cash_invoice)) {
+                    foreach ($sales_order->cash_invoice as $cash_val) {
+                        if (!empty($cash_val->ci_reffer_no)) {
+                            $show_row = false;
+                            break;
+                        }
+                    }
+                }
+                if ($show_row && !empty($sales_order->credit_invoice)) {
+                    foreach ($sales_order->credit_invoice as $credit_val) {
+                        if (!empty($credit_val->cci_reffer_no)) {
+                            $show_row = false;
+                            break;
+                        }
+                    }
+                }
+
+                // Customer & vendor names sub-table
+                $cust_html = "<table class='inner-table' width='100%'><tr><td>" . htmlspecialchars((string)($sales_order->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                if (!empty($vendor_names) || !empty($vendor_names_pr)) {
+                    for ($k = 1; $k < $total_ref_count; $k++) {
+                        $cust_html .= "<tr><td>&nbsp;</td></tr>";
+                    }
+                    $printedVendorNames = [];
+                    foreach ($vendor_names as $vendor) {
+                        if (!in_array($vendor, $printedVendorNames)) {
+                            $cust_html .= "<tr><td>" . htmlspecialchars((string)$vendor, ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                            $printedVendorNames[] = $vendor;
+                        } else {
+                            $cust_html .= "<tr><td>&nbsp;</td></tr>";
+                        }
+                    }
+                    foreach ($vendor_names_pr as $vendor) {
+                        $cust_html .= "<tr><td>" . htmlspecialchars((string)$vendor, ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                    }
+                }
+                $cust_html .= "</table>";
+
+                // Invoice Ref sub-table
+                $inv_ref_html = "<table class='inner-table' width='100%'>";
+                if ($show_row) {
+                    $inv_ref_html .= "<tr><td align='center'>&nbsp;</td></tr>";
+                }
+                if (!empty($sales_order->cash_invoice)) {
+                    foreach ($sales_order->cash_invoice as $cash_val) {
+                        $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)($cash_val->ci_reffer_no ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->credit_invoice)) {
+                    foreach ($sales_order->credit_invoice as $credit_val) {
+                        $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)($credit_val->cci_reffer_no ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->sales_return)) {
+                    foreach ($sales_order->sales_return as $sales_ret) {
+                        $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)($sales_ret->sr_reffer_no ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                    }
+                }
+                foreach ($groupedPV as $vendorPVs) {
+                    foreach ($vendorPVs as $pv) {
+                        $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)($pv->pv_vendor_inv ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                    }
+                }
+                $printedPRRefs = [];
+                if (!empty($sales_order->purchase_return_prod)) {
+                    foreach ($sales_order->purchase_return_prod as $pr) {
+                        if (!empty($pr->pr_reffer_id) && !in_array($pr->pr_reffer_id, $printedPRRefs)) {
+                            $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)$pr->pr_reffer_id, ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                            $printedPRRefs[] = $pr->pr_reffer_id;
+                        }
+                    }
+                }
+                if (!empty($sales_order->petty_cash)) {
+                    foreach ($sales_order->petty_cash as $index => $pc) {
+                        if ($index == 0) {
+                            $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)($pc->pcv_voucher_no ?? ''), ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                        }
+                    }
+                }
+                $printedJV = [];
+                if (!empty($sales_order->journal_voucher)) {
+                    foreach ($sales_order->journal_voucher as $jv) {
+                        if (!empty($jv->jv_voucher_no) && !in_array($jv->jv_voucher_no, $printedJV)) {
+                            $inv_ref_html .= "<tr><td align='center'>" . htmlspecialchars((string)$jv->jv_voucher_no, ENT_QUOTES, 'UTF-8') . "</td></tr>";
+                            $printedJV[] = $jv->jv_voucher_no;
+                        }
+                    }
+                }
+                $inv_ref_html .= "</table>";
+
+                // Revenue calculation & sub-table
+                $single_cash = 0;
+                $single_credit = 0;
+                $single_returns = 0;
+                $rev_html = "<table class='inner-table' width='100%'>";
+
+                if (!empty($sales_order->cash_invoice)) {
+                    foreach ($sales_order->cash_invoice as $cash_inv) {
+                        $cash_invoices += (float)$cash_inv->ci_total_amount;
+                        $single_cash += (float)$cash_inv->ci_total_amount;
+                        $rev_html .= "<tr><td align='right'>" . format_currency($cash_inv->ci_total_amount) . "</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->credit_invoice)) {
+                    foreach ($sales_order->credit_invoice as $credit_inv) {
+                        $credit_invoices += (float)$credit_inv->cci_total_amount;
+                        $single_credit += (float)$credit_inv->cci_total_amount;
+                        $rev_html .= "<tr><td align='right'>" . format_currency($credit_inv->cci_total_amount) . "</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->sales_return)) {
+                    foreach ($sales_order->sales_return as $sales_rut) {
+                        $sales_returns += (float)$sales_rut->sr_total;
+                        $single_returns += (float)$sales_rut->sr_total;
+                        $rev_html .= "<tr><td align='right'>-" . format_currency($sales_rut->sr_total) . "</td></tr>";
+                    }
+                }
+                $rev_html .= "</table>";
+
+                $revenue = ($cash_invoices + $credit_invoices) - $sales_returns;
+                $row_revenue = ($single_cash + $single_credit) - $single_returns;
+
+                // Expenses calculation & sub-table
+                $expenses3 = $expenses4 = $expenses5 = 0;
+                $exp_html = "<table class='inner-table' width='100%'>";
+
+                if ($show_row) {
+                    $exp_html .= "<tr><td align='right'>&nbsp;</td></tr>";
+                }
+                if (!empty($sales_order->cash_invoice)) {
+                    for ($j = 0; $j < $cash_count; $j++) {
+                        $exp_html .= "<tr><td align='right'>&nbsp;</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->credit_invoice)) {
+                    for ($j = 0; $j < $credit_count; $j++) {
+                        $exp_html .= "<tr><td align='right'>&nbsp;</td></tr>";
+                    }
+                }
+                if (!empty($sales_order->sales_return)) {
+                    for ($j = 0; $j < $sales_return_count; $j++) {
+                        $exp_html .= "<tr><td align='right'>&nbsp;</td></tr>";
+                    }
+                }
+
+                if (!empty($groupedPV)) {
+                    foreach ($groupedPV as $vendorPVs) {
+                        foreach ($vendorPVs as $pv) {
+                            $pv_amount = $pvTotals[$pv->pvp_reffer_id] ?? 0;
+                            $exp_html .= "<tr><td align='right'>" . format_currency($pv_amount) . "</td></tr>";
+                        }
+                    }
+                } else {
+                    foreach ($pvTotals as $pv_amount) {
+                        $exp_html .= "<tr><td align='right'>" . format_currency($pv_amount) . "</td></tr>";
+                    }
+                }
+
+                foreach ($pRTotals as $prp_amount) {
+                    $exp_html .= "<tr><td align='right'>-" . format_currency($prp_amount) . "</td></tr>";
+                }
+
+                if (!empty($sales_order->petty_cash)) {
+                    foreach ($sales_order->petty_cash as $p_cash) {
+                        $expenses3 += (float)$p_cash->pci_amount;
+                        $exp_html .= "<tr><td align='right'>" . format_currency($p_cash->pci_amount) . "</td></tr>";
+                    }
+                }
+
+                if (!empty($sales_order->journal_voucher)) {
+                    foreach ($sales_order->journal_voucher as $jour_vouch) {
+                        if (!empty($jour_vouch->ji_debit)) {
+                            $expenses4 += (float)$jour_vouch->ji_debit;
+                            $exp_html .= "<tr><td align='right'>" . format_currency($jour_vouch->ji_debit) . "</td></tr>";
+                        } elseif (!empty($jour_vouch->ji_credit)) {
+                            $expenses5 += (float)$jour_vouch->ji_credit;
+                            $exp_html .= "<tr><td align='right'>" . format_currency($jour_vouch->ji_credit) . "</td></tr>";
+                        }
+                    }
+                }
+                $exp_html .= "</table>";
+
+                $expenses = ($expenses1 + $expenses3 + $expenses4 + $expenses5) - $expenses2;
+                $total_gross_profit = $row_revenue - $expenses;
+                $total_percentage = $row_revenue != 0 ? ($total_gross_profit / $row_revenue) * 100 : 0;
+
+                $expenses_total += $expenses;
+                $final_gross += $total_gross_profit;
+
+                $so_ref = htmlspecialchars((string)($sales_order->so_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
+                $lpo    = htmlspecialchars((string)($sales_order->so_lpo ?? ''), ENT_QUOTES, 'UTF-8');
+                $exec   = htmlspecialchars((string)($sales_order->se_name ?? ''), ENT_QUOTES, 'UTF-8');
+
+                $pdf_data .= "<tr class='outer-row'>
+                                <td class='outer-cell' width='65px' align='center' valign='top'>{$new_date}</td>
+                                <td class='outer-cell' width='90px' align='center' valign='top'>{$so_ref}</td>
+                                <td class='outer-cell p-0' width='180px' valign='top'>{$cust_html}</td>
+                                <td class='outer-cell p-0' width='95px' valign='top'>{$inv_ref_html}</td>
+                                <td class='outer-cell' width='90px' align='center' valign='top'>{$lpo}</td>
+                                <td class='outer-cell' width='90px' align='center' valign='top'>{$exec}</td>
+                                <td class='outer-cell p-0' width='80px' valign='top'>{$rev_html}</td>
+                                <td class='outer-cell p-0' width='80px' valign='top'>{$exp_html}</td>
+                                <td class='outer-cell' width='80px' align='right' valign='top'>" . format_currency($total_gross_profit) . "</td>
+                                <td class='outer-cell' width='60px' align='right' valign='top'>" . number_format($total_percentage, 2) . "%</td>
+                            </tr>";
             }
-            
-            
-            if(empty($from_date) && empty($to_date))
-            {
-             
-               $dates = "";
+
+            if ($revenue > 0) {
+                $final_percentage1 = ($final_gross / $revenue) * 100;
             }
-            else
-            {
-               $dates = $from_date . " to " . $to_date;
-            }
+        }
 
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='10' align='center'>No Data Found !!</td></tr>";
+        }
 
-            
-           // $mpdf = new \Mpdf\Mpdf();
-           $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-           $fontDirs = $defaultConfig['fontDir'];
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
 
-           $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-           $fontData = $defaultFontConfig['fontdata'];
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
 
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
 
-           $mpdf = new \Mpdf\Mpdf([
-            'format' => 'Letter', // Custom page size in millimeters
-            'default_font_size' => 9, 
-            'margin_left' => 5, 
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
             'margin_right' => 5,
             'fontDir' => array_merge($fontDirs, [
                 __DIR__ . '/fonts'
             ]),
             'fontdata' => $fontData + [
                 'bentonsans' => [
-                  
                     'R' => 'OpenSans-Regular.ttf',
                     'B' => 'OpenSans-Bold.ttf',
                 ],
             ],
             'default_font' => 'bentonsans'
-            
         ]);
 
+        $mpdf->SetTitle('Job Profitability');
 
-            $mpdf->SetTitle('Job Profitability'); // Set the title
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
 
-          
-
-            $html ='
-        
+        $html = '
             <style>
             th, td {
-                padding-top: 10px;
-                padding-bottom: 10px;
-                padding-left: 5px;
-                padding-right: 5px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                padding-left: 4px;
+                padding-right: 4px;
+                font-size: 11px;
+            }
+            td.p-0 {
+                padding: 0;
+            }
+            .inner-table {
+                border-collapse: collapse;
+                border-spacing: 0;
+            }
+            .inner-table td {
+                padding-top: 4px;
+                padding-bottom: 4px;
+                padding-left: 4px;
+                padding-right: 4px;
+                font-size: 11px;
+                border: none;
+            }
+            p {
                 font-size: 12px;
             }
-            p{
-                
-                font-size: 12px;
-
+            .dec_width {
+                width: 30%;
             }
-            .dec_width
-            {
-                width:30%
+            .disc_color {
+                color: red;
             }
-            .disc_color
-            {
-                color:red;
-            }
-            
             </style>
-        
+
             <table>
-            
-            <tr>
-            
-            
-        
-            <td>
-        
-            <h3>Al Fuzail Engineering Services WLL</h3>
-            <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-            <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-            
-            
-            </td>
-            
-            </tr>
-        
-            </table>
-        
-        
-        
-            <table width="100%" style="margin-top:10px;border-bottom: 2px solid;">
-            
-        
-            <tr width="100%">
-            <td>Period : '.$dates.'</td>
-            <td align="right"><h3>Job Profitability</h3></td>
-        
-            </tr>
-        
+                <tr>
+                    <td>
+                        <h3>Al Fuzail Engineering Services WLL</h3>
+                        <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                        <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                    </td>
+                </tr>
             </table>
 
-           
-        
-            <table  width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-        
-            <tr>
-            
-                <th align="center" width="40px" style="border-bottom: 2px solid;">Date</th>
-            
-                <th align="center" width="100px" style="border-bottom: 2px solid;">Sales Order Ref</th>
-            
-                <th align="center" width="100px" style="border-bottom: 2px solid;">Customer Name</th>
-            
-                <th align="center" width="100px" style="border-bottom: 2px solid;">Invoice Ref.</th>
-            
-                <th align="center" width="120px" style="border-bottom: 2px solid;">LPO Ref</th>
-
-                <th align="center" width="80px" style="border-bottom: 2px solid;">Sales Executive</th>
-
-                <th align="right" width="80px" style="border-bottom: 2px solid;">Revenue</th>
-
-                <th align="right" width="100px" style="border-bottom: 2px solid;">Expenses</th>
-
-                <th align="right" width="80px" style="border-bottom: 2px solid;">Gross Profit</th>
-
-                <th align="right" width="80px" style="border-bottom: 2px solid;">%</th>
-
-            
-            </tr>
-
-             
-            '.$pdf_data.'
-
-
-            <tr>
-
-                <td style="border-top: 2px solid;" width="40px">Total</td>
-
-                <td style="border-top: 2px solid;" width="100px"></td>
-
-                <td style="border-top: 2px solid;" width="100px"></td>
-
-                <td style="border-top: 2px solid;" width="100px"></td>
-
-                <td style="border-top: 2px solid;" width="120px"></td>
-
-                <td style="border-top: 2px solid;" width="80px"></td>
-                
-                <td style="border-top: 2px solid;" width="80px" align="right"><b>'.format_currency($revenue).'</b></td>
-
-                <td style="border-top: 2px solid;" width="80px" align="right"><b>'.format_currency($expenses).'</b></td>
-
-                <td style="border-top: 2px solid;" width="80px" align="right"><b>'.format_currency($total_gross_profit).'</b></td>
-
-                <td style="border-top: 2px solid;" width="80px" align="right"><b>'.format_currency($total_percentage).'</b></td>
-
-            
-            </tr>
-
-
-
-           
-            
+            <table width="100%" style="margin-top:10px;">
+                <tr width="100%">
+                    <td>' . $periodHtml . '</td>
+                    <td align="right"><h3>Job Profitability</h3></td>
+                </tr>
             </table>
 
+            <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+                <tr>
+                    <th align="center" width="65px" style="border-bottom: 2px solid;">Date</th>
+                    <th align="center" width="90px" style="border-bottom: 2px solid;">Sales Order Ref</th>
+                    <th align="left" width="180px" style="border-bottom: 2px solid;">Customer Name</th>
+                    <th align="center" width="95px" style="border-bottom: 2px solid;">Invoice Ref.</th>
+                    <th align="center" width="90px" style="border-bottom: 2px solid;">LPO Ref</th>
+                    <th align="center" width="90px" style="border-bottom: 2px solid;">Sales Executive</th>
+                    <th align="right" width="80px" style="border-bottom: 2px solid;">Revenue</th>
+                    <th align="right" width="80px" style="border-bottom: 2px solid;">Expenses</th>
+                    <th align="right" width="80px" style="border-bottom: 2px solid;">Gross Profit</th>
+                    <th align="right" width="60px" style="border-bottom: 2px solid;">%</th>
+                </tr>
 
-        
-            ';
-        
-            //$footer = '';
-             
-            //echo $html; exit();
-            
-            $mpdf->WriteHTML($html);
-           // $mpdf->SetFooter($footer);
-            /*$this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');*/
+                ' . $pdf_data . '
 
-            /*$this->response->setHeader('Content-Type', 'application/pdf');
-            $this->response->setHeader('Content-Disposition', 'attachment; filename="' . $title . '.pdf"');
-            $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::DOWNLOAD);*/
+                <tr>
+                    <td style="border-top: 2px solid;" width="65px"><b>Total</b></td>
+                    <td style="border-top: 2px solid;" colspan="5"></td>
+                    <td style="border-top: 2px solid;" width="80px" align="right"><b>' . format_currency($revenue) . '</b></td>
+                    <td style="border-top: 2px solid;" width="80px" align="right"><b>' . format_currency($expenses_total) . '</b></td>
+                    <td style="border-top: 2px solid;" width="80px" align="right"><b>' . format_currency($final_gross) . '</b></td>
+                    <td style="border-top: 2px solid;" width="60px" align="right"><b>' . format_currency($final_percentage1) . '%</b></td>
+                </tr>
+            </table>
+        ';
 
-            $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
-            exit;
-        
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
         }
 
-       
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
    
 

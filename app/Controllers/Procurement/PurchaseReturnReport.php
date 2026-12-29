@@ -271,8 +271,8 @@ class PurchaseReturnReport extends BaseController
 
         $data['products'] = $this->common_model->FetchAllOrder('crm_products', 'product_id', 'desc');
 
-        if (!empty($_POST['pdf'])) {
-            $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates']);
+        if (!empty($_POST['pdf']) || (isset($_GET['action']) && $_GET['action'] == "Print")) {
+            $this->Pdf($data['purchase_order'], $data['from_dates'], $data['to_dates'], $data['filter_so']);
         }
 
         if (!empty($_POST['excel'])) {
@@ -287,279 +287,164 @@ class PurchaseReturnReport extends BaseController
 
    
 
-    public function Pdf($purchase_order,$from_date,$to_date)
-    {   
-        
+    public function Pdf($purchase_order, $from_date = '', $to_date = '', $filter_so = '')
+    {
+        $pdf_data = "";
+        $grand_total = 0;
 
-        if(!empty($purchase_order))
-        {   
-            $pdf_data = "";
+        if (!empty($purchase_order)) {
+            $i = 1;
+            foreach ($purchase_order as $order_data) {
+                $po_total = 0;
 
-            $joins1 = array(
-            
-                array(
-                    'table' => 'crm_products',
-                    'pk'    => 'product_id',
-                    'fk'    => 'pop_prod_desc',
-                ),
-               
-            );
+                if (!empty($order_data->product_orders)) {
+                    foreach ($order_data->product_orders as $prod) {
+                        if (!empty($filter_so)) {
+                            if (strtolower(trim((string)($prod->prp_sales_order ?? ''))) !== strtolower(trim((string)$filter_so))) {
+                                continue;
+                            }
+                        }
+                        $po_total += (float)($prod->prp_amount ?? 0);
+                    }
+                }
 
-            $total_amount = $pop_total = 0;
-            foreach($purchase_order as $order_data)
-            {   
-                $q=1;
-                $border="border-top: 2px solid";
-                $product_details = $order_data->product_orders;
-                
-                $total_amount = $total_amount + $order_data->prp_amount;
+                if (!empty($filter_so) && $po_total == 0) {
+                    continue;
+                }
+
+                $grand_total += $po_total;
 
                 $vendor = $this->common_model->SingleRow('crm_customer_creation', ['cc_id' => $order_data->pr_vendor_name]);
 
+                $new_date   = !empty($order_data->pr_date) ? date('d-M-Y', strtotime($order_data->pr_date)) : '';
+                $vend_ref   = htmlspecialchars((string)($order_data->pr_vendor_reff ?? ''), ENT_QUOTES, 'UTF-8');
+                $vend       = htmlspecialchars((string)($vendor->cc_customer_name ?? ''), ENT_QUOTES, 'UTF-8');
+                $po_ref     = htmlspecialchars((string)($order_data->po_reffer_no ?? ''), ENT_QUOTES, 'UTF-8');
 
-
-                $new_date = date('d-m-Y',strtotime($order_data->pr_date));
-
-                $pdf_data .= "<tr><td style='border-top: 2px solid'>{$new_date}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid'>{$order_data->pr_reffer_id}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid'>{$vendor->cc_customer_name}</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid'>".($order_data->po_reffer_no ?? '')."</td>";
-                
-                $pdf_data .= "<td style='border-top: 2px solid'>".($order_data->pv_reffer_id ?? '')."</td>";
-
-                $pdf_data .= "<td style='border-top: 2px solid;text-align:right' class='text-end'>".format_currency($order_data->prp_amount)."</td>";
-                // $pv_total += $order_data->prp_amount;
-
-                // $pdf_data .= "<td style='border-top: 2px solid;text-align:right;'>".format_currency($order_data->pv_total)."</td>";
-
-
-                
-                // if($q!=1){
-                     
-                //     $pdf_data .="</tr>";
-                // }
-                // foreach($product_details as $prod_del)
-                // {
-
-                
-                //     if($q!=1){
-
-                //         $pdf_data .="<tr>";
-
-                     
-
-                //         $pdf_data .= "<td style=''></td>";
-                //         $pdf_data .= "<td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-
-                //         $pdf_data .= "<td style=''></td>";
-                        
-                     
-                //     }
-
-                    
-                //     $pdf_data .= "<td style='";
-                //     if ($q == 1) {
-                    
-                //         $pdf_data .= $border;
-                //     }
-                //     $pdf_data .= "'>{$prod_del->mrn_reffer}</td>";
-
-                //     $pdf_data .= "<td style='";
-                //     if ($q == 1) {
-
-                //         $pdf_data .= $border;
-                //         $pdf_data .= "'>" . format_currency($order_data->pr_total) . "</td>";
-                //     } else {
-                //         $pdf_data .= "'></td>";
-                //     }
-              
-
-                    
-                //     if($q!=1)
-                //     {
-                //         $pdf_data .="</tr>";
-                //     }
-
-                //     $q++;
-
-                // }
-                
-                // if($q==1)
-                // {
-                //     $pdf_data .="</tr>";
-                // }
-
-               // $pdf_data .="</tr>";
-                 
-                
-               
-                
+                $pdf_data .= "<tr>
+                                <td width='50px' align='center' style='white-space: nowrap;'>{$i}</td>
+                                <td width='85px' align='center' style='white-space: nowrap;'>{$new_date}</td>
+                                <td width='110px' align='center' style='white-space: nowrap;'>{$vend_ref}</td>
+                                <td align='left'>{$vend}</td>
+                                <td width='140px' align='center' style='white-space: nowrap;'>{$vend_ref}</td>
+                                <td width='150px' align='center' style='white-space: nowrap;'>{$po_ref}</td>
+                                <td width='100px' align='right'>" . format_currency($po_total) . "</td>
+                            </tr>";
+                $i++;
             }
-
-            if(empty($from_date) && empty($to_date))
-            {
-             
-               $dates = "";
-            }
-            else
-            {
-               $dates = $from_date . " to " . $to_date;
-            }
-
-            
-
-            $title = "SQR";
-
-            $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
-            $fontDirs = $defaultConfig['fontDir'];
- 
-            $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
-            $fontData = $defaultFontConfig['fontdata'];
-            
-            $mpdf = new \Mpdf\Mpdf([
-                'format' => 'Letter-L', // Custom page size in millimeters
-                'default_font_size' => 9, 
-                'margin_left' => 5, 
-                'margin_right' => 5,
-                'autoPageBreak' => true,  // Enable automatic page breaks
-                'fontDir' => array_merge($fontDirs, [
-                    __DIR__ . '/fonts'
-                ]),
-                'fontdata' => $fontData + [
-                    'bentonsans' => [
-                      
-                        'R' => 'OpenSans-Regular.ttf',
-                        'B' => 'OpenSans-Bold.ttf',
-                    ],
-                ],
-                'default_font' => 'bentonsans'
-                
-            ]);
-
-         
-
-            $mpdf->SetTitle('Purchase Voucher Report'); // Set the title
-
-            $html ='
-        
-            <style>
-            th, td {
-                padding-top: 10px;
-                padding-bottom: 10px;
-                padding-left: 5px;
-                padding-right: 5px;
-                font-size: 12px;
-            }
-            p{
-                
-                font-size: 12px;
-
-            }
-            .dec_width
-            {
-                width:30%
-            }
-            .disc_color
-            {
-                color:red;
-            }
-            
-            </style>
-        
-            <table>
-            
-            <tr>
-            
-            
-        
-            <td>
-        
-            <h3>Al Fuzail Engineering Services WLL</h3>
-            <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
-            <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
-            
-            
-            </td>
-            
-            </tr>
-        
-            </table>
-        
-        
-        
-            <table width="100%" style="margin-top:10px;">
-            
-        
-            <tr width="100%">
-            <td>Period : '.$dates.'</td>
-            <td align="right"><h2>Purchase Return Report</h2></td>
-        
-            </tr>
-        
-            </table>
-            
-          
-
-           
-        
-            <table  width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
-            
-        
-            <tr>
-            
-            <th align="left">Date</th>
-        
-            <th align="left">Vendor Ref.</th>
-        
-            <th align="left">Vendor</th>
-        
-            <th align="left">Purchase Order Ref</th>
-
-             <th align="left">Vendor Invoice Ref</th>
-        
-            <th align="right">Amount</th>
-        
-            
-            </tr>
-
-               
-            '.$pdf_data.'
-
-            <tr>
-                <td style="border-top: 2px solid; width:150px">Total</td>
-                <td style="border-top: 2px solid; width:150px"></td>
-                <td style="border-top: 2px solid;width:300px"></td>
-                <td style="border-top: 2px solid; width:150px"></td>
-                <td style="border-top: 2px solid; width:150px"></td>
-                <td style="border-top: 2px solid;text-align:right;width:150px">'.format_currency($total_amount).'</td>
-             
-                
-            </tr>    
-           
-            
-            </table>
-
-
-        
-            ';
-        
-            $footer = '';
-        
-            
-            $mpdf->WriteHTML($html);
-           
-           // $mpdf->SetFooter($footer);
-            $this->response->setHeader('Content-Type', 'application/pdf');
-            $mpdf->Output($title . '.pdf', 'I');
-        
         }
 
-       
+        if ($pdf_data === "") {
+            $pdf_data = "<tr><td colspan='7' align='center'>No Data Found !!</td></tr>";
+        }
+
+        if (!empty($from_date) && !empty($to_date)) {
+            $dates = $from_date . " to " . $to_date;
+        } elseif (!empty($from_date)) {
+            $dates = "From " . $from_date;
+        } elseif (!empty($to_date)) {
+            $dates = "To " . $to_date;
+        } else {
+            $dates = "";
+        }
+
+        $title = "Purchase_Return_Report";
+
+        $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
+        $fontDirs = $defaultConfig['fontDir'];
+
+        $defaultFontConfig = (new \Mpdf\Config\FontVariables())->getDefaults();
+        $fontData = $defaultFontConfig['fontdata'];
+
+        $mpdf = new \Mpdf\Mpdf([
+            'format' => 'Letter-L',
+            'default_font_size' => 9,
+            'margin_left' => 5,
+            'margin_right' => 5,
+            'autoPageBreak' => true,
+            'fontDir' => array_merge($fontDirs, [
+                __DIR__ . '/fonts'
+            ]),
+            'fontdata' => $fontData + [
+                'bentonsans' => [
+                    'R' => 'OpenSans-Regular.ttf',
+                    'B' => 'OpenSans-Bold.ttf',
+                ],
+            ],
+            'default_font' => 'bentonsans'
+        ]);
+
+        $mpdf->SetTitle('Purchase Return Report');
+
+        $periodHtml = !empty($dates) ? 'Period : ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') : '';
+
+        $html = '
+        <style>
+        th, td {
+            padding-top: 10px;
+            padding-bottom: 10px;
+            padding-left: 5px;
+            padding-right: 5px;
+            font-size: 12px;
+        }
+        p {
+            font-size: 12px;
+        }
+        .dec_width {
+            width: 30%;
+        }
+        .disc_color {
+            color: red;
+        }
+        </style>
+
+        <table>
+            <tr>
+                <td>
+                    <h3>Al Fuzail Engineering Services WLL</h3>
+                    <div><p class="paragraph-spacing">Tel : +974 4460 4254, Fax : 4029 8994, email : engineering@alfuzailgroup.com</p></div>
+                    <p>Post Box : 201978, Gate : 248, Street : 24, Industrial Area, Doha - Qatar</p>
+                </td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:10px;">
+            <tr width="100%">
+                <td>' . $periodHtml . '</td>
+                <td align="right"><h3>Purchase Return Report</h3></td>
+            </tr>
+        </table>
+
+        <table width="100%" style="margin-top:2px;border-collapse: collapse; border-spacing: 0;border-top:2px solid;">
+            <tr>
+                <th align="center" width="50px" style="border-bottom: 2px solid; white-space: nowrap;">Sl no</th>
+                <th align="center" width="85px" style="border-bottom: 2px solid; white-space: nowrap;">Date</th>
+                <th align="center" width="110px" style="border-bottom: 2px solid; white-space: nowrap;">Vendor Ref</th>
+                <th align="left" style="border-bottom: 2px solid;">Vendor</th>
+                <th align="center" width="140px" style="border-bottom: 2px solid; white-space: nowrap;">Vendor Invoice Ref</th>
+                <th align="center" width="150px" style="border-bottom: 2px solid; white-space: nowrap;">Purchase Order Ref</th>
+                <th align="right" width="100px" style="border-bottom: 2px solid;">Amount</th>
+            </tr>
+
+            ' . $pdf_data . '
+
+            <tr>
+                <td style="border-top: 2px solid; font-weight:bold;">Total</td>
+                <td style="border-top: 2px solid;" colspan="5"></td>
+                <td style="border-top: 2px solid; text-align:right; font-weight:bold;">' . format_currency($grand_total) . '</td>
+            </tr>
+        </table>
+        ';
+
+        $mpdf->WriteHTML($html);
+
+        if (ob_get_length()) {
+            ob_clean();
+        }
+
+        $this->response->setHeader('Content-Type', 'application/pdf');
+        $mpdf->Output($title . '.pdf', \Mpdf\Output\Destination::INLINE);
+        exit;
     }
 
 
