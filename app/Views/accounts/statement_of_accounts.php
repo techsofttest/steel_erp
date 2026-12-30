@@ -65,7 +65,7 @@
                         <!--sales rout report modal start-->
                         <div class="modal fade" id="SalesQuotReport" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog modal-lg">
-                                <form method="GET" target="<?php if(empty($_GET)) { echo "_blank"; } ?>" class="Dashboard-form class">
+                                <form method="GET" class="Dashboard-form class">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h5 class="modal-title" id="exampleModalLabel">Statement Of Accounts</h5>
@@ -229,7 +229,27 @@
                             <div class="col-lg-12">
                                 <div class="card">
                                     <div class="card-header align-items-center d-flex">
-                                        <h4 class="card-title mb-0 flex-grow-1 text-center">View Statement Of Accounts</h4>
+                                        <?php
+                                            $soa_title = 'View Statement Of Accounts';
+                                            if (!empty($_GET['filter_account']) && !empty($accounts)) {
+                                                foreach ($accounts as $acc) {
+                                                    if ($acc->ca_id == $_GET['filter_account']) {
+                                                        $soa_title .= ' - ' . $acc->ca_name;
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                            $soa_from = !empty($_GET['start_date']) ? date('d M Y', strtotime($_GET['start_date'])) : '';
+                                            $soa_to = !empty($_GET['end_date']) ? date('d M Y', strtotime($_GET['end_date'])) : '';
+                                            if ($soa_from && $soa_to) {
+                                                $soa_title .= " ({$soa_from} to {$soa_to})";
+                                            } elseif ($soa_from) {
+                                                $soa_title .= " (From {$soa_from})";
+                                            } elseif ($soa_to) {
+                                                $soa_title .= " (To {$soa_to})";
+                                            }
+                                        ?>
+                                        <h4 class="card-title mb-0 flex-grow-1 text-center"><?= htmlspecialchars($soa_title) ?></h4>
 
 
                                         <?php if(!empty($_GET)) { ?>

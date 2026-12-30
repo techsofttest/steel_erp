@@ -479,6 +479,7 @@
                                                             <tr>
 
                                                                 <button class="btn btn-success once_form_submit submit_btn" name="main_submit" type="submit">Save</button>
+                                                                <button style="margin:0px 4px;" class="btn btn-success once_form_submit submit_btn" name="save_and_print" id="save_and_print" type="submit">Save & Print</button>
                                                                 <!--<td><button class="submit_btn">PDF</button></td>-->
                                                             </tr>
                                                         </table>
@@ -1940,6 +1941,10 @@
                                     alertify.success('Saved').delay(3).dismissOthers();
                                     //$('#add_saved').val("yes");
                                     $('#AddModal').modal('hide');
+                                } else if (submitButtonName == "save_and_print") {
+                                    alertify.success('Saved').delay(3).dismissOthers();
+                                    $('#AddModal').modal('hide');
+                                    window.open("<?= base_url() ?>Accounts/Receipts/Print/" + data.id, '_blank');
                                 }
                                 datatable.ajax.reload(null, false)
                             }

@@ -69,7 +69,7 @@
                         <!--sales rout report modal start-->
                         <div class="modal fade" id="SearchModal" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog modal-lg">
-                                <form method="GET" onSubmit="return closeSearchModal();" target="<?php if(empty($_GET)) { echo "_blank"; } ?>" class="class">
+                                <form method="GET" onSubmit="return closeSearchModal();" class="class">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <h5 class="modal-title" id="exampleModalLabel">Balance Sheet</h5>

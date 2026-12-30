@@ -1908,14 +1908,13 @@ $query .= "UNION ALL
 {$this->db->getPrefix()}accounts_account_heads.ah_head_id as head_id,
 {$receipt_table}.r_date AS transaction_date,
 {$receipt_table}.r_method AS method,
-{$this->db->getPrefix()}accounts_receipt_invoice_data.rid_receipt AS credit_amount,
+{$this->db->getPrefix()}accounts_receipt_invoices.ri_amount AS credit_amount,
 NULL AS debit_amount,
 'Receipt' as voucher_type,
     {$this->db->getPrefix()}accounts_charts_of_accounts.ca_id AS account_id,
     {$this->db->getPrefix()}accounts_charts_of_accounts.ca_name AS account_name
     FROM {$this->db->getPrefix()}accounts_receipts
 LEFT JOIN {$this->db->getPrefix()}accounts_receipt_invoices ON {$this->db->getPrefix()}accounts_receipt_invoices.ri_receipt = {$receipt_table}.r_id 
-LEFT JOIN {$this->db->getPrefix()}accounts_receipt_invoice_data ON {$this->db->getPrefix()}accounts_receipt_invoice_data.rid_receipt_invoice = {$this->db->getPrefix()}accounts_receipt_invoices.ri_id
 LEFT JOIN {$this->db->getPrefix()}accounts_charts_of_accounts ON {$this->db->getPrefix()}accounts_charts_of_accounts.ca_id = {$this->db->getPrefix()}accounts_receipts.r_debit_account
 LEFT JOIN {$this->db->getPrefix()}accounts_charts_of_accounts AS credit_account_receipt ON credit_account_receipt.ca_id = {$this->db->getPrefix()}accounts_receipt_invoices.ri_credit_account
 LEFT JOIN {$this->db->getPrefix()}crm_customer_creation ON {$this->db->getPrefix()}crm_customer_creation.cc_id = credit_account_receipt.ca_customer

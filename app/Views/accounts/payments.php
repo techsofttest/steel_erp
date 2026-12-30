@@ -692,6 +692,7 @@
             <tr>
 
                 <button class="btn btn-success submit_btn once_form_submit" name="main_submit" type="submit">Save</button>
+                <button style="margin:0px 4px;" class="btn btn-success submit_btn once_form_submit" name="save_and_print" id="save_and_print" type="submit">Save & Print</button>
                 <!--<td><button class="submit_btn">PDF</button></td>-->
             </tr>
         </table>
@@ -1409,6 +1410,10 @@
                             if (submitButtonName == "main_submit") {
                                 $('#AddModal').modal('hide');
                                 alertify.success('Data Added Successfully').delay(3).dismissOthers();
+                            } else if (submitButtonName == "save_and_print") {
+                                $('#AddModal').modal('hide');
+                                alertify.success('Data Added Successfully').delay(3).dismissOthers();
+                                window.open("<?= base_url() ?>Accounts/Payments/Print/" + data.id, '_blank');
                             }
 
                             //datatable.ajax.reload( null, false )

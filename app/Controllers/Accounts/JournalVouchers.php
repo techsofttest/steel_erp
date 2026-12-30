@@ -1040,13 +1040,18 @@ class JournalVouchers extends BaseController
     
        
        
+        $amount_in_words = currency_to_words($total_amount);
+        if (stripos(trim($amount_in_words), 'only') === false) {
+            $amount_in_words .= ' only';
+        }
+
         $footer = '
 
         <table width="100%" style="border-top:1px solid;margin-bottom:10px;">
         
         <tr>
         
-        <td width="80%" align="left" style="text-align:left;"><b>Amount : '.currency_to_words($total_amount).'</b></td>
+        <td width="80%" align="left" style="text-align:left;"><b>Amount : '.$amount_in_words.'</b></td>
 
         <td width="10%" align="right" style="text-align:right;"><b>'.format_currency($jv->jv_debit_total).'</b></td>
     
