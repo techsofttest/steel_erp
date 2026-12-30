@@ -779,9 +779,9 @@
                                                                 <th width="5%">Sl</th>
                                                                 <th>Purchase Order</th>
                                                                 <th>LPO Ref</th>
-                                                                <th>Amount</th>
-                                                                <th>Payment</th>
-                                                                <th></th>
+                                                                <th width="12%">Amount</th>
+                                                                <th width="12%">Payment</th>
+                                                                <th width="5%">Select</th>
                                                             </tr>
                                                         </thead>
 

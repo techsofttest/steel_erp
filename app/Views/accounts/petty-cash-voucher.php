@@ -804,12 +804,12 @@
 
                                                         <thead>
                                                             <tr>
-                                                                <th>Sl No</th>
+                                                                <th width="5%">Sl No</th>
                                                                 <th>Purchase Order</th>
                                                                 <th>LPO Ref</th>
-                                                                <th>Amount</th>
-                                                                <th>Payment</th>
-                                                                <th>Tick</th>
+                                                                <th width="12%">Amount</th>
+                                                                <th width="12%">Payment</th>
+                                                                <th width="5%">Select</th>
                                                             </tr>
                                                         </thead>
 

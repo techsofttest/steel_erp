@@ -720,9 +720,9 @@
                                                                     <th width="5%">Sl</th>
                                                                     <th>Invoice No</th>
                                                                     <th>LPO Ref</th>
-                                                                    <th>Amount</th>
-                                                                    <th>Payment</th>
-                                                                    <th>Tick</th>
+                                                                    <th width="12%">Amount</th>
+                                                                    <th width="12%">Payment</th>
+                                                                    <th width="5%">Select</th>
 
                                                                 </tr>
                                                                 
@@ -740,7 +740,7 @@
 
                                                             <tr>
 
-                                                                <td class="p-0" >Total Receipt</td>
+                                                                <td class="p-0" >Total</td>
 
                                                                 <td class="p-0 invoice_total"></td>
 
