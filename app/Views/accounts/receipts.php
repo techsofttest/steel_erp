@@ -618,10 +618,10 @@
                                                 </div>
 
                                                 <div class="row mt-3">
-                                                    <div class="col-lg-12 d-flex justify-content-end gap-2">
-                                                        <button type="button" class="btn btn-sm btn-secondary" id="add_so_advance_btn">Advance</button>
-                                                        <button type="button" class="btn btn-sm btn-info" id="fifo_add">FIFO</button>
-                                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                                    <div class="col-lg-10 d-flex gap-2 p-0">
+                                                        <button type="button" class="btn btn-sm btn-secondary flex-fill" id="add_so_advance_btn">Advance</button>
+                                                        <button type="button" class="btn btn-sm btn-info flex-fill" id="fifo_add">FIFO</button>
+                                                        <button type="submit" class="btn btn-sm btn-primary flex-fill">Save</button>
                                                     </div>
                                                 </div>
 
