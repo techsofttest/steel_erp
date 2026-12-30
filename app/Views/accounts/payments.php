@@ -777,8 +777,8 @@
                                                         <thead>
                                                             <tr>
                                                                 <th width="5%">Sl</th>
-                                                                <th>Purchase Order</th>
-                                                                <th>LPO Ref</th>
+                                                                <th width="18%">Purchase Order</th>
+                                                                <th width="48%">LPO Ref</th>
                                                                 <th width="12%">Amount</th>
                                                                 <th width="12%">Payment</th>
                                                                 <th width="5%">Select</th>
