@@ -261,6 +261,18 @@
 
                                                             </tbody>
 
+                                                            <tfoot>
+                                                                <tr class="no-border no-border-td">
+                                                                    <td colspan="7" class="border-0 p-2">
+                                                                        <div class="d-flex justify-content-end gap-2 m-1">
+                                                                            <button type="button" class="btn btn-sm btn-secondary p-2" id="add_poadvance_btn" style="margin: 10px 10px; font-size: 15px;">Advance</button>
+                                                                            <button type="button" class="btn btn-sm p-2" id="fifo_add" style="background-color: #0ab39c; border-color: #0ab39c; color: #fff; margin: 10px 10px; font-size: 15px;">FIFO</button>
+                                                                            <button type="submit" class="btn btn-sm btn-primary p-2" style="margin: 10px 10px; font-size: 15px;">Save</button>
+                                                                        </div>
+                                                                    </td>
+                                                                </tr>
+                                                            </tfoot>
+
                                                         </table>
 
                                                     </div>
@@ -287,14 +299,6 @@
                                                     </div>
 
 
-                                                </div>
-
-                                                <div class="row mt-3">
-                                                    <div class="col-lg-12 d-flex justify-content-end gap-2">
-                                                        <button type="button" class="btn btn-sm btn-secondary" id="add_poadvance_btn">Advance</button>
-                                                        <button type="button" class="btn btn-sm btn-info" id="fifo_add">FIFO</button>
-                                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
-                                                    </div>
                                                 </div>
 
 
